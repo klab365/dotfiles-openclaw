@@ -9,7 +9,7 @@ mise muss einmalig außerhalb dieses Repositories installiert werden, z. B. mit 
 3. `mise run dotfiles-diff` zeigt die geplanten Home-Verzeichnis-Änderungen.
 4. `mise run dotfiles-apply` führt `chezmoi apply` mit dem lokalen Repository als Source aus. Der Chezmoi-Post-Apply-Hook installiert anschließend das gepinnte OpenClaw via mise und richtet auf Linux/systemd den User-Service ein.
 
-Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss als einmalige Voraussetzung bereits vorhanden sein. Das Chezmoi-Post-Apply-Script übernimmt danach auf Linux/systemd die mise-Installation und richtet den OpenClaw-User-Service ein. Tailscale muss vor dem Apply installiert und angemeldet sein; das Script erteilt dem aktuellen Benutzer per `sudo` Operator-Zugriff und aktiviert systemd-Linger. Es erwartet einen nicht privilegierten Service-Benutzer mit `sudo`.
+Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss als einmalige Voraussetzung bereits vorhanden sein. Das Chezmoi-Post-Apply-Script übernimmt danach auf Linux/systemd die mise-Installation und richtet den OpenClaw-User-Service ein. Tailscale muss vor dem Apply installiert und angemeldet sein. Bei einem nicht privilegierten Benutzer erteilt das Script per `sudo` Operator-Zugriff und aktiviert systemd-Linger. Root wird nur in einem erkannten LXC-Container unterstützt; dort läuft der Dienst mit Root-Rechten innerhalb des Containers. Auf normalen Hosts ist ein nicht privilegierter Service-Benutzer erforderlich.
 
 ## Chezmoi-Targets
 

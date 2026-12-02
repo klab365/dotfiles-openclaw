@@ -20,10 +20,13 @@ repo_root="{{ .chezmoi.sourceDir }}/.."
 cd "$repo_root"
 service_user="$(id -un)"
 if [[ "$service_user" == "root" ]]; then
-  echo "Run chezmoi as a dedicated non-root user so OpenClaw gets a user service." >&2
-  exit 1
-fi
-if ! command -v sudo >/dev/null 2>&1; then
+  container_virt="$(systemd-detect-virt --container 2>/dev/null || true)"
+  if [[ "$container_virt" != "lxc" && "$container_virt" != "lxc-libvirt" ]]; then
+    echo "Running as root is supported only inside an LXC container; use a non-root service user on hosts." >&2
+    exit 1
+  fi
+  echo "Running the OpenClaw user service as root inside LXC." >&2
+elif ! command -v sudo >/dev/null 2>&1; then
   echo "sudo is required to grant Tailscale operator access and enable systemd linger." >&2
   exit 1
 fi
@@ -35,15 +38,25 @@ if ! command -v tailscale >/dev/null 2>&1; then
   echo "Tailscale is a prerequisite; install and log it in before applying these dotfiles." >&2
   exit 1
 fi
-if ! sudo tailscale ip -4 >/dev/null 2>&1; then
-  echo "Tailscale is not logged in or unavailable; configure it before applying these dotfiles." >&2
-  exit 1
-fi
+if [[ "$service_user" == "root" ]]; then
+  if ! tailscale ip -4 >/dev/null 2>&1; then
+    echo "Tailscale is not logged in or unavailable; configure it before applying these dotfiles." >&2
+    exit 1
+  fi
+  # Root already has permission to control the local Tailscale daemon.
+  loginctl enable-linger root
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/0}"
+else
+  if ! sudo tailscale ip -4 >/dev/null 2>&1; then
+    echo "Tailscale is not logged in or unavailable; configure it before applying these dotfiles." >&2
+    exit 1
+  fi
 
-# OpenClaw's managed Serve process needs permission to control the local daemon.
-sudo tailscale set --operator="$service_user"
-# Keep the user service enabled across logout and reboot on a headless LXC.
-sudo loginctl enable-linger "$service_user"
+  # OpenClaw's managed Serve process needs permission to control the local daemon.
+  sudo tailscale set --operator="$service_user"
+  # Keep the user service enabled across logout and reboot on a headless LXC.
+  sudo loginctl enable-linger "$service_user"
+fi
 if ! systemctl --user show-environment >/dev/null 2>&1; then
   echo "The systemd user manager is unavailable for $service_user." >&2
   exit 1
