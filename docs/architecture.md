@@ -21,16 +21,16 @@ Jeder Agent erhält in der nativen Smoke-Konfiguration eine eigene, minimale Too
 
 ## PR-Automation
 
-Ziel ist ein ereignisgesteuerter Review-Ablauf: ein verifizierter GitHub- oder Azure-DevOps-Webhook startet `main`, das an `pr-reviewer` delegiert. Der Reviewer erhält einen Diff oder einen isolierten Checkout, prüft Änderungen ausschließlich lesend und liefert Befunde sowie Kommentarentwürfe. Kommentare werden nicht automatisch veröffentlicht.
+Azure DevOps ist der erste Provider. Da der Gateway im LXC nur privat über Tailscale erreichbar ist, soll die erste Integration ausgehend pollen und keine öffentliche Webhook-Route benötigen. Die Automation startet `main`; dessen Skill delegiert den verifizierten PR-Snapshot an `pr-reviewer`. Der Reviewer prüft nur bereitgestellte Diffs, führt keinen PR-Code aus und liefert Befunde sowie Kommentarentwürfe. Kommentare werden ausschließlich nach ausdrücklicher Freigabe veröffentlicht.
 
-Der Webhook-Empfänger, Provider-Credentials und ein eingeschränkter Checkout-Mechanismus sind noch nicht eingerichtet. Der Gateway bleibt privat; ein späterer Empfänger muss Webhook-Signaturen/Secrets prüfen, Repositories und Ereignistypen einschränken und doppelte Zustellungen idempotent behandeln. PR-Code gilt als nicht vertrauenswürdig und wird nicht ausgeführt.
+Die Skills `azure-devops-pr-monitor` und `azure-devops-pr-review` legen derzeit nur den Agentenablauf und das Review-Format fest. Ein Azure-DevOps-API-Connector, Polling-Job und Freigabe-Tool sind noch nicht eingerichtet. Der geplante Connector soll alle für das angemeldete Azure-Konto sichtbaren Projekte durchsuchen und PRs anhand der Reviewer-Identität filtern. Zugangsdaten gehören in OpenClaws lokale UI-/Secret-Konfiguration, nie in Git oder den Modellkontext.
 
 ## Umsetzung in Stufen
 
-1. **Jetzt:** Zwei-Agenten-Rollenvertrag, minimale native Tool-Allowlists, mise-/Chezmoi-Bootstrap sowie API-/Playwright-Smoke-Tests.
-2. **Als Nächstes:** Webhook-Empfänger mit allowlist, Signaturprüfung und Queue einrichten; Credentials ausschließlich zur Laufzeit und mit Leserechten bereitstellen.
-3. **Danach:** Isolierten PR-Diff/Checkout an `pr-reviewer` übergeben und den Webhook-zu-Review-Ablauf mit Test-Repositories end-to-end validieren.
-4. **Optional:** Veröffentlichung von Review-Kommentaren nur als separater Schritt mit ausdrücklicher menschlicher Freigabe.
+1. **Rollen und Skills:** Agenten bleiben getrennt; `main` orchestriert, `pr-reviewer` ist lesend. Nur die beiden explizit erlaubten Skills werden den jeweiligen Agenten zugeordnet.
+2. **Azure DevOps lesen:** UI-konfigurierter, read-only API-Zugriff und idempotentes Polling aller zugänglichen Projekte; OpenClaw Automation startet `main` für neue oder relevante Änderungen.
+3. **Review:** PR-Metadaten und begrenzte Diffs an `pr-reviewer` übergeben; Zusammenfassung und genaue Kommentarentwürfe im Main-Chat anzeigen.
+4. **Freigabe und Schreiben:** Separater Veröffentlichungsaufruf mit nativer Einmal-Freigabe in der UI; ohne Freigabe keine Kommentare. GitHub folgt später über einen eigenen Provider-Adapter.
 
 ## Sicherheitsprinzipien
 

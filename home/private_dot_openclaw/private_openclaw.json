@@ -22,6 +22,7 @@
         name: "Chief of Staff",
         identity: { name: "Chief of Staff", theme: "reliable chief of staff", emoji: "🧭" },
         workspace: "~/.openclaw/workspace/main",
+        skills: ["azure-devops-pr-monitor"],
         subagents: {
           allowAgents: ["pr-reviewer"],
         },
@@ -40,6 +41,7 @@
         name: "PR Reviewer",
         identity: { name: "PR Reviewer", theme: "careful, read-only code reviewer", emoji: "🔍" },
         workspace: "~/.openclaw/workspace/pr-reviewer",
+        skills: ["azure-devops-pr-review"],
         tools: {
           profile: "minimal",
           alsoAllow: ["read"],

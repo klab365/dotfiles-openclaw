@@ -20,6 +20,8 @@ test -f "$temp_dir/home/.config/mise/activate.bash"
 test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
+test -f "$temp_dir/home/.openclaw/workspace/main/skills/azure-devops-pr-monitor/SKILL.md"
+test -f "$temp_dir/home/.openclaw/workspace/pr-reviewer/skills/azure-devops-pr-review/SKILL.md"
 if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
   echo "OpenClaw dotfiles must not define a default model." >&2
   exit 1
