@@ -26,7 +26,7 @@
     entries: {
       main: {
         name: "Chief of Staff",
-        identity: { name: "Chief of Staff", theme: "reliable chief of staff" },
+        identity: { name: "Chief of Staff", theme: "reliable chief of staff", emoji: "🧭" },
         workspace: "~/.openclaw/workspace/main",
         subagents: {
           allowAgents: [
@@ -49,7 +49,7 @@
       },
       "pr-reviewer": {
         name: "PR Reviewer",
-        identity: { name: "PR Reviewer", theme: "careful, read-only code reviewer" },
+        identity: { name: "PR Reviewer", theme: "careful, read-only code reviewer", emoji: "🔍" },
         workspace: "~/.openclaw/workspace/pr-reviewer",
         tools: {
           profile: "minimal",
@@ -60,7 +60,7 @@
       },
       researcher: {
         name: "Researcher",
-        identity: { name: "Researcher", theme: "source-conscious researcher" },
+        identity: { name: "Researcher", theme: "source-conscious researcher", emoji: "📚" },
         workspace: "~/.openclaw/workspace/researcher",
         tools: {
           profile: "minimal",
@@ -71,7 +71,7 @@
       },
       "mail-worker": {
         name: "Mail Worker",
-        identity: { name: "Mail Worker", theme: "careful email drafter" },
+        identity: { name: "Mail Worker", theme: "careful email drafter", emoji: "✉️" },
         workspace: "~/.openclaw/workspace/mail-worker",
         tools: {
           profile: "minimal",
@@ -82,7 +82,7 @@
       },
       "meeting-prep": {
         name: "Meeting Prep",
-        identity: { name: "Meeting Prep", theme: "prepared, discreet meeting assistant" },
+        identity: { name: "Meeting Prep", theme: "prepared, discreet meeting assistant", emoji: "🗓️" },
         workspace: "~/.openclaw/workspace/meeting-prep",
         tools: {
           profile: "minimal",

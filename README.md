@@ -19,6 +19,8 @@ mise run dotfiles-apply
 
 Optional: Für die Skills-CLI zusätzlich `mise run skills-install` ausführen; sie ist nicht für Dotfiles oder den OpenClaw-Smoke-Test erforderlich.
 
+Alle fünf Agenten-Workspaces enthalten verwaltete `AGENTS.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` und `BOOTSTRAP.md` mit rollenbezogenen Anweisungen. Die `BOOTSTRAP.md` kennzeichnet jeden Workspace als eingerichtet und verhindert das Erststart-Interview nach Name, Vibe und Emoji. Unbekannte persönliche Angaben werden nicht angenommen. Alle Rollen besitzen außerdem einen Namen und ein Emoji in der OpenClaw-Konfiguration.
+
 Chezmoi verwaltet derzeit:
 
 - `~/.config/mise/config.toml` und Bash/Zsh/Fish-Integration – mise-Defaults und Shell-Aktivierung

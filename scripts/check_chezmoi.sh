@@ -19,7 +19,13 @@ test -f "$temp_dir/home/.config/mise/activate.bash"
 test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
-test -f "$temp_dir/home/.openclaw/workspace/main/AGENTS.md"
+for agent in main pr-reviewer researcher mail-worker meeting-prep; do
+  workspace="$temp_dir/home/.openclaw/workspace/$agent"
+  for file in AGENTS.md IDENTITY.md SOUL.md USER.md BOOTSTRAP.md; do
+    test -f "$workspace/$file"
+  done
+  grep -Fq 'Führe kein Erststart-Interview' "$workspace/BOOTSTRAP.md"
+done
 test -x "$temp_dir/home/.local/bin/openclaw-health"
 test -f "$temp_dir/home/.config/fish/conf.d/mise.fish"
 grep -Fxq 'existing bash config' "$temp_dir/home/.bashrc"
