@@ -41,6 +41,7 @@ elif "${compose[@]}" exec --no-TTY openclaw sh -c 'test -n "$OLLAMA_API_KEY"'; t
   "${compose[@]}" exec --no-TTY openclaw \
     node dist/index.js agent \
     --agent main \
+    --model ollama-cloud/minimax-m3 \
     --session-key ollama-cloud-smoke-test \
     --message "Antworte exakt mit: Ollama Cloud Smoke-Test erfolgreich. Rufe keine Werkzeuge auf." \
     --timeout 60

@@ -17,6 +17,8 @@ mise run dotfiles-apply
 
 `mise install` installiert die in `mise.toml` konfigurierten Projektwerkzeuge. Beim `dotfiles-apply` führt der Chezmoi-Hook denselben Installationsschritt erneut aus und registriert anschließend den OpenClaw-Dienst. Chezmoi verwendet den lokalen Repository-Checkout als Source. `.chezmoiroot` begrenzt die verwalteten Home-Dateien auf `home/`; Projektcode und Docker-Konfiguration werden nicht ins Home-Verzeichnis kopiert. Bei Datei-Konflikten wird kein Chezmoi-`--force` verwendet.
 
+Die Dotfiles setzen absichtlich kein Standardmodell. Wähle nach dem Apply in der OpenClaw-Control-UI unter **Settings → Models** einen Anbieter, richte dessen Zugangsdaten ein und setze das gewünschte Standardmodell, bevor du Agenten verwendest.
+
 Optional: Für die Skills-CLI zusätzlich `mise run skills-install` ausführen; sie ist nicht für Dotfiles oder den OpenClaw-Smoke-Test erforderlich.
 
 Die beiden Agenten-Workspaces (`main` und `pr-reviewer`) enthalten verwaltete `AGENTS.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` und `BOOTSTRAP.md` mit rollenbezogenen Anweisungen. Die `BOOTSTRAP.md` kennzeichnet jeden Workspace als eingerichtet und verhindert das Erststart-Interview nach Name, Vibe und Emoji. Unbekannte persönliche Angaben werden nicht angenommen. Alle Rollen besitzen außerdem einen Namen und ein Emoji in der OpenClaw-Konfiguration.
@@ -53,7 +55,7 @@ cp .env.example .env
 mise run smoke-test
 ```
 
-Wenn ein Key vorhanden ist, sendet die Task eine Anfrage an `ollama-cloud/minimax-m3`; ohne Key wird der Modellaufruf übersprungen. Für einen reinen UI-/Roster-Start trotz vorhandenem Key: `OPENCLAW_SKIP_MODEL_SMOKE=1 mise run smoke-test`. Der Aufruf verbraucht Ollama-Cloud-Kontingent. `.env` wird nicht eingecheckt. Die PR-/Playwright-Tests verwenden ausschließlich `.env.example` ohne API-Key.
+Wenn ein Key vorhanden ist, sendet die Task ausschließlich für diesen Smoke-Test eine Anfrage mit explizitem Override an `ollama-cloud/minimax-m3`; das Modell wird nicht als OpenClaw-Standard gesetzt. Ohne Key wird der Modellaufruf übersprungen. Für einen reinen UI-/Roster-Start trotz vorhandenem Key: `OPENCLAW_SKIP_MODEL_SMOKE=1 mise run smoke-test`. Der Aufruf verbraucht Ollama-Cloud-Kontingent. `.env` wird nicht eingecheckt. Die PR-/Playwright-Tests verwenden ausschließlich `.env.example` ohne API-Key.
 
 ```sh
 mise run smoke-test-stop

@@ -10,7 +10,6 @@
     ownership: "explicit",
     defaults: {
       workspace: "~/.openclaw/workspace/main",
-      model: { primary: "ollama-cloud/minimax-m3" },
       systemAgent: { agentId: "main" },
       sessionStore: { agentId: "main" },
       subagents: {

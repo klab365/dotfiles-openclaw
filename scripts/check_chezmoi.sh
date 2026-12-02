@@ -20,6 +20,11 @@ test -f "$temp_dir/home/.config/mise/activate.bash"
 test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
+if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
+  echo "OpenClaw dotfiles must not define a default model." >&2
+  exit 1
+fi
+grep -Fq -- '--model ollama-cloud/minimax-m3' "$repo_root/scripts/start_smoke.sh"
 for agent in main pr-reviewer; do
   workspace="$temp_dir/home/.openclaw/workspace/$agent"
   for file in AGENTS.md IDENTITY.md SOUL.md USER.md BOOTSTRAP.md; do
