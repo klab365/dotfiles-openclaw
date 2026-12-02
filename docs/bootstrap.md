@@ -4,12 +4,12 @@
 
 mise muss einmalig außerhalb dieses Repositories installiert werden, z. B. mit dem System-Paketmanager oder dem [offiziellen Installer](https://mise.jdx.dev/installing-mise.html). Danach gilt:
 
-1. `mise.toml` und `mise.lock` beschreiben die Projektwerkzeuge. `chezmoi` ist dabei ein ganz normales, gepinntes mise-Tool.
-2. `mise install --locked python node chezmoi` installiert genau diese Werkzeuge aus der Lockfile.
+1. `mise.toml` beschreibt die direkt gepinnten Projektwerkzeuge. `chezmoi` und OpenClaw sind dabei ganz normale mise-Tools.
+2. `mise install` installiert die Projektwerkzeuge, die für Chezmoi und den Apply-Schritt benötigt werden.
 3. `mise run dotfiles-diff` zeigt die geplanten Home-Verzeichnis-Änderungen.
-4. `mise run dotfiles-apply` führt `chezmoi apply` mit dem lokalen Repository als Source aus.
+4. `mise run dotfiles-apply` führt `chezmoi apply` mit dem lokalen Repository als Source aus. Der Chezmoi-Post-Apply-Hook installiert anschließend das gepinnte OpenClaw via mise und richtet auf Linux/systemd den User-Service ein.
 
-Es gibt bewusst kein Shell-Bootstrap-Script. Das Repository installiert mise nicht selbst: mise kann erst dann Tools installieren, wenn die mise-Binärdatei bereits vorhanden ist.
+Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss als einmalige Voraussetzung bereits vorhanden sein. Das Chezmoi-Post-Apply-Script übernimmt danach auf Linux/systemd die mise-Installation und richtet den OpenClaw-User-Service ein. Tailscale muss vor dem Apply installiert und angemeldet sein; das Script erteilt dem aktuellen Benutzer per `sudo` Operator-Zugriff und aktiviert systemd-Linger. Es erwartet einen nicht privilegierten Service-Benutzer mit `sudo`.
 
 ## Chezmoi-Targets
 
@@ -28,7 +28,7 @@ Es gibt bewusst kein Shell-Bootstrap-Script. Das Repository installiert mise nic
 | `home/private_dot_openclaw/workspace/` | `~/.openclaw/workspace/` (privates Verzeichnis) |
 | `home/dot_local/bin/executable_openclaw-health` | `~/.local/bin/openclaw-health` |
 
-Die Docker-Smoke-Instanz führt beim Containerstart `mise install --locked` und danach `chezmoi apply` gegen dieselbe Source aus. Sie bekommt keinen vorab per Dockerfile hineinkopierten OpenClaw-Zielzustand; Chezmoi rendert Config und Workspaces im Container.
+Die Docker-Smoke-Instanz führt beim Containerstart `mise install` für die Projektwerkzeuge und danach `chezmoi apply` gegen dieselbe Source aus. Der Chezmoi-Hook zum Einrichten des Systemd-User-Service ist im Container explizit deaktiviert; dort startet OpenClaw im Vordergrund. Chezmoi rendert Config und Workspaces im Container.
 
 ## Bestehende Maschinen
 

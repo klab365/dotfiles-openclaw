@@ -9,8 +9,6 @@ RUN apt-get update \
     && curl -fsSL https://mise.run \
       | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION="${MISE_VERSION}" sh
 
-COPY --chown=node:node .chezmoiroot mise.toml mise.lock /opt/dotfiles/
-COPY --chown=node:node home/ /opt/dotfiles/home/
-COPY --chown=node:node tests/docker/entrypoint.sh /opt/dotfiles/tests/docker/entrypoint.sh
+COPY --chown=node:node . /opt/dotfiles/
 
 USER node

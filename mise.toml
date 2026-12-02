@@ -1,7 +1,8 @@
 [tools]
-python = "3.13"
-node = "24"
+python = "3.13.18"
+node = "24.23.0"
 chezmoi = "2.74.2"
+"npm:openclaw" = "2026.11.12"
 
 [tasks.dotfiles-diff]
 description = "Preview the chezmoi changes this repository would make to the home directory"
@@ -16,8 +17,8 @@ description = "Install optional dependencies for the Vercel Skills CLI"
 run = "npm ci"
 
 [tasks.validate]
-description = "Check mise lockfile, chezmoi targets, and task definitions"
-run = "mise lock --check && bash scripts/check_chezmoi.sh && mise tasks validate"
+description = "Check chezmoi targets and task definitions"
+run = "bash scripts/check_chezmoi.sh && mise tasks validate"
 
 [tasks.test-install]
 description = "Create the local test environment from tests/requirements.txt"
@@ -40,7 +41,3 @@ run = "bash scripts/stop_smoke.sh"
 description = "Run host-side API/Playwright tests against one disposable OpenClaw container"
 depends = ["test-install"]
 run = "bash scripts/run_e2e.sh"
-
-[tasks.lock]
-description = "Refresh mise tool versions and lockfile"
-run = "mise lock"

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Reconcile the user service when the OpenClaw config or locked toolchain changes.
+# OpenClaw config: {{ include "private_dot_openclaw/private_openclaw.json" | sha256sum }}
+# Mise config: {{ include "../mise.toml" | sha256sum }}
+
+if [[ "${DOTFILES_SKIP_OPENCLAW_SERVICE:-0}" == "1" ]]; then
+  echo "Skipping OpenClaw systemd setup (DOTFILES_SKIP_OPENCLAW_SERVICE=1)."
+  exit 0
+fi
+
+# Containers and non-Linux hosts run their own OpenClaw process manager.
+if [[ "$(uname -s)" != "Linux" || ! -d /run/systemd/system ]]; then
+  echo "Skipping OpenClaw systemd setup (systemd on Linux is unavailable)."
+  exit 0
+fi
+
+repo_root="{{ .chezmoi.sourceDir }}/.."
+cd "$repo_root"
+service_user="$(id -un)"
+if [[ "$service_user" == "root" ]]; then
+  echo "Run chezmoi as a dedicated non-root user so OpenClaw gets a user service." >&2
+  exit 1
+fi
+if ! command -v sudo >/dev/null 2>&1; then
+  echo "sudo is required to grant Tailscale operator access and enable systemd linger." >&2
+  exit 1
+fi
+
+mise -y trust "$repo_root/mise.toml"
+mise install
+
+if ! command -v tailscale >/dev/null 2>&1; then
+  echo "Tailscale is a prerequisite; install and log it in before applying these dotfiles." >&2
+  exit 1
+fi
+if ! sudo tailscale ip -4 >/dev/null 2>&1; then
+  echo "Tailscale is not logged in or unavailable; configure it before applying these dotfiles." >&2
+  exit 1
+fi
+
+# OpenClaw's managed Serve process needs permission to control the local daemon.
+sudo tailscale set --operator="$service_user"
+# Keep the user service enabled across logout and reboot on a headless LXC.
+sudo loginctl enable-linger "$service_user"
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+  echo "The systemd user manager is unavailable for $service_user." >&2
+  exit 1
+fi
+
+node_path="$(mise which node)"
+mise exec -- openclaw gateway install \
+  --force \
+  --runtime node \
+  --runtime-path "$node_path"

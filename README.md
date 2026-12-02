@@ -10,12 +10,12 @@ Nach dem Klonen des Repositories:
 
 ```sh
 mise trust
-mise install --locked python node chezmoi
+mise install
 mise run dotfiles-diff
 mise run dotfiles-apply
 ```
 
-`mise install` installiert die drei in `mise.toml` und `mise.lock` gepinnten Projektwerkzeuge, darunter Chezmoi. `dotfiles-diff` zeigt zuerst die Zieländerungen; `dotfiles-apply` lässt Chezmoi sie anwenden. Chezmoi verwendet den lokalen Repository-Checkout als Source. `.chezmoiroot` begrenzt die verwalteten Home-Dateien auf `home/`; Projektcode und Docker-Konfiguration werden nicht ins Home-Verzeichnis kopiert. Bei Konflikten wird kein `--force` verwendet.
+`mise install` installiert die in `mise.toml` konfigurierten Projektwerkzeuge. Beim `dotfiles-apply` führt der Chezmoi-Hook denselben Installationsschritt erneut aus und registriert anschließend den OpenClaw-Dienst. Chezmoi verwendet den lokalen Repository-Checkout als Source. `.chezmoiroot` begrenzt die verwalteten Home-Dateien auf `home/`; Projektcode und Docker-Konfiguration werden nicht ins Home-Verzeichnis kopiert. Bei Datei-Konflikten wird kein Chezmoi-`--force` verwendet.
 
 Optional: Für die Skills-CLI zusätzlich `mise run skills-install` ausführen; sie ist nicht für Dotfiles oder den OpenClaw-Smoke-Test erforderlich.
 
@@ -27,7 +27,15 @@ Chezmoi verwaltet derzeit:
 - `~/.openclaw/openclaw.json` und `~/.openclaw/workspace/` – OpenClaw-Konfiguration und Rollen-Anweisungen
 - `~/.local/bin/openclaw-health` – kleiner verwalteter Health-Check
 
-OpenClaw-Datenbanken, Sessions, Auth-Profile und Secrets bleiben Runtime-Daten und werden nicht von Chezmoi versioniert. Die Host-Konfiguration bindet den Gateway nur an Loopback. Docker überschreibt sie für das interne Testnetz mit Token-Auth; veröffentlicht wird der Port weiterhin nur auf `127.0.0.1`.
+OpenClaw-Datenbanken, Sessions, Auth-Profile und Secrets bleiben Runtime-Daten und werden nicht von Chezmoi versioniert. Auf dem Host bleibt der Gateway an Loopback gebunden; OpenClaw verwaltet Tailscale Serve für den privaten HTTPS-Zugang im Tailnet. Docker schaltet Serve explizit ab und verwendet Token-Auth; der Test-Port wird nur an `127.0.0.1` veröffentlicht.
+
+Ein Chezmoi-Post-Apply-Script führt bei Änderungen an der OpenClaw-Konfiguration oder `mise.toml` `mise install` aus und registriert/aktualisiert anschließend OpenClaws systemd-User-Service. Führe Chezmoi dafür als dedizierter, nicht privilegierter Linux-Benutzer mit funktionierendem `sudo` aus – nicht als `root`. Tailscale muss bereits installiert, angemeldet und erreichbar sein. Das Script richtet mit `sudo` den Tailscale-Operator für den Benutzer ein und aktiviert systemd-Linger, damit der Dienst nach Abmeldung und Neustart weiterläuft. Im Docker-Smoke-Test ist dieser Host-Service-Schritt ausdrücklich deaktiviert.
+
+### Tailscale Serve auf dem Host
+
+Die Host-Konfiguration verwendet `gateway.tailscale.mode: "serve"` und Token-Auth. Mit `gateway.auth.allowTailscale: true` kann die Control-UI WebSocket-Authentifizierung die von Tailscale verifizierte Identität verwenden. Das setzt voraus, dass der Host und die zugelassenen Tailnet-Mitglieder vertrauenswürdig sind. Direkte lokale/API-Clients können weiterhin `OPENCLAW_GATEWAY_TOKEN` benötigen; diesen Token nur als Laufzeit-Secret bereitstellen, niemals in Git.
+
+Für den VPS/LXC müssen Tailscale installiert und am Tailnet angemeldet, MagicDNS und HTTPS-Zertifikate im Tailscale-Adminbereich aktiviert sowie der Zugriff der gewünschten Clients auf TCP `443` durch die Tailnet-Policy erlaubt sein. Im LXC muss Tailscale außerdem die erforderlichen Netzwerkfunktionen nutzen können. OpenClaw veröffentlicht den Gateway-Port `18789` nicht direkt im LAN oder Internet. Nach dem Start lässt sich die Route mit `tailscale serve status` prüfen.
 
 ## OpenClaw ausprobieren
 
@@ -35,7 +43,7 @@ OpenClaw-Datenbanken, Sessions, Auth-Profile und Secrets bleiben Runtime-Daten u
 mise run smoke-test
 ```
 
-Der OpenClaw-Container führt beim Start `mise install --locked` aus und lässt danach Chezmoi die Dotfiles aus dem ins Image kopierten Repository-Source anwenden. So werden die fünf Rollen aus `agents/manifest.json` tatsächlich im Container eingerichtet. Die Task validiert die native Konfiguration, prüft das Agenten-Roster und gibt eine kurzlebige Control-UI-Pairing-URL aus. Öffne sie lokal innerhalb von zehn Minuten; behandle sie wie ein Zugangstoken. Die Instanz läuft auf `http://127.0.0.1:18789/`.
+Der OpenClaw-Container führt beim Start `mise install` aus und lässt danach Chezmoi die Dotfiles aus dem ins Image kopierten Repository-Source anwenden. OpenClaw selbst kommt dort aus dem gepinnten Basis-Image; der Chezmoi-Hook für den Host-Systemd-Service ist deaktiviert. So werden die fünf Rollen aus `agents/manifest.json` tatsächlich im Container eingerichtet. Die Task validiert die native Konfiguration, prüft das Agenten-Roster und gibt eine kurzlebige Control-UI-Pairing-URL aus. Öffne sie lokal innerhalb von zehn Minuten; behandle sie wie ein Zugangstoken. Die Instanz läuft auf `http://127.0.0.1:18789/`.
 
 Für einen echten Ollama-Cloud-Aufruf die lokale, ignorierte Env-Datei anlegen, den eigenen API-Key eintragen und dann denselben Smoke-Test starten:
 
@@ -61,10 +69,8 @@ mise run e2e
 
 Ohne lokalen API-Key hat die Testinstanz keine Modell-Zugangsdaten; UI und Roster funktionieren trotzdem. Mail-, Kalender- und Zeiterfassungs-Verbindungen sind nicht eingerichtet.
 
-## Skills und Lockfiles
+## Skills und Abhängigkeiten
 
 Die optionale CLI `vercel-labs/skills` wird mit `mise run skills-install` eingerichtet. Einzelne Skills aus `mattpocock/skills` werden nur nach Prüfung hinzugefügt; siehe [`skills/README.md`](skills/README.md). Sie werden nicht ungeprüft beim Setup oder in CI nachgeladen.
 
-Nach einer Tool-Version-Änderung `mise run lock` ausführen. Änderungen an Python-Testpaketen direkt in `tests/requirements.txt` versionieren und anschließend `mise run test` ausführen.
-
-`mise.lock`, `tests/requirements.txt` und `package-lock.json` gemeinsam prüfen und committen.
+Werkzeugversionen werden direkt in `mise.toml` gepflegt. Änderungen an Python-Testpaketen direkt in `tests/requirements.txt` versionieren und anschließend `mise run test` ausführen. `tests/requirements.txt` und `package-lock.json` gemeinsam prüfen und committen.

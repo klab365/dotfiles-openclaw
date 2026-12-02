@@ -1,6 +1,11 @@
 .git
 .env
 .env.*
+.mise
+.mise.local.toml
+mise.local.lock
+.npmrc
+.npmrc.*
 node_modules
 .venv
 __pycache__

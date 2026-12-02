@@ -6,7 +6,7 @@
 
 ## OpenClaw smoke tests
 
-`mise run smoke-test` starts one OpenClaw container. Its entrypoint runs `mise install --locked` and then `chezmoi apply` against the Chezmoi source copied into the image; this tests actual dotfile provisioning at container startup, not a Dockerfile `COPY` of ready-made OpenClaw targets. The container stays available at `http://127.0.0.1:18789/`; stop it with `mise run smoke-test-stop`.
+`mise run smoke-test` starts one OpenClaw container. Its entrypoint runs `mise install` and then `chezmoi apply` against the Chezmoi source copied into the image; this tests actual dotfile provisioning at container startup, not a Dockerfile `COPY` of ready-made OpenClaw targets. The container stays available at `http://127.0.0.1:18789/`; stop it with `mise run smoke-test-stop`.
 
 The instance uses the official digest-pinned OpenClaw image, an isolated container filesystem, and a test-only Gateway token. If `.env` contains `OLLAMA_API_KEY`, Compose passes it to OpenClaw; otherwise the UI and roster still start without a provider credential. Its port is published only on loopback. State is disposable and disappears when stopped.
 

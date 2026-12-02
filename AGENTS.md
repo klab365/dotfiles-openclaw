@@ -17,6 +17,7 @@
 ## Changes and validation
 
 - Keep changes focused and preserve the repository's existing conventions. Update documentation and focused tests when behavior or configuration changes.
-- Use the pinned tools through mise. Run the narrowest relevant check; for changes to managed home files, run `bash scripts/check_chezmoi.sh`. Run `mise run test` for Python contract tests and `mise run validate` for the full local validation task.
-- `mise run e2e` uses Docker and is intended for changes that need gateway/UI integration validation.
+- User preference: always try to run tests and validation in Docker first. Use the repository's Docker-backed tasks and, where no suitable runner exists, an ephemeral test container. Do not count host-only execution as a Docker attempt; if Docker cannot run a check, report why before using a host fallback.
+- Use the pinned tools through mise. Run the narrowest relevant check; for changes to managed home files, validate Chezmoi in an isolated destination. Run Python contract tests in Docker where practical.
+- `mise run e2e` uses Docker for the OpenClaw gateway/UI integration path. Be clear if a test driver itself still runs on the host.
 - Preview real home-directory changes with `mise run dotfiles-diff`; do not apply dotfiles to the user's home unless explicitly asked.
