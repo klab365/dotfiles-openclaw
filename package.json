@@ -1,0 +1,14 @@
+{
+  "name": "openclaw-dotfiles",
+  "private": true,
+  "description": "Pinned CLI for discovering and managing reviewed Agent Skills",
+  "scripts": {
+    "skills": "skills"
+  },
+  "devDependencies": {
+    "skills": "1.9.1"
+  },
+  "overrides": {
+    "tar": "8.0.4"
+  }
+}

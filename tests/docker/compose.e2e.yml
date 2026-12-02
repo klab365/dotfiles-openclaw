@@ -1,0 +1,30 @@
+services:
+  openclaw:
+    image: openclaw-dotfiles-smoke:local
+    build:
+      context: ../..
+      dockerfile: tests/docker/Dockerfile.openclaw
+    command: ["sh", "/opt/dotfiles/tests/docker/entrypoint.sh"]
+    environment:
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace/main
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:-local-smoke-test-token}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      OPENCLAW_DISABLE_BONJOUR: "1"
+    ports:
+      - "127.0.0.1:${OPENCLAW_TEST_PORT:-18789}:18789"
+    cap_drop:
+      - NET_RAW
+      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "dist/docker-healthcheck.js"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s

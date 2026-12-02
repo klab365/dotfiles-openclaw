@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "repository": "https://github.com/mattpocock/skills",
+      "role": "Curated upstream source; add individual reviewed skills only"
+    },
+    {
+      "repository": "https://github.com/vercel-labs/skills",
+      "role": "Skills CLI source; the installed npm package is pinned in package.json/package-lock.json"
+    }
+  ],
+  "installed": []
+}

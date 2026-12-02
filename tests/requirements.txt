@@ -1,0 +1,24 @@
+attrs==26.1.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+colorama==0.4.6; sys_platform == "win32"
+greenlet==3.5.6
+grpcio==1.86.0
+grpcio-reflection==1.86.0
+grpcio-tools==1.86.0
+idna==3.20
+iniconfig==2.3.1
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+klab-pytest-toolkit-web==1.4.1
+packaging==26.4
+playwright==1.65.2
+pluggy==1.7.0
+protobuf==7.36.2
+pygments==2.21.0
+pytest==9.2.0
+referencing==0.37.0
+requests==2.34.2
+rpds-py==2026.9.1
+typing-extensions==4.16.0
+urllib3==2.8.0

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+temp_dir="$(mktemp -d)"
+trap 'rm -rf "$temp_dir"' EXIT
+
+mkdir -p "$temp_dir/home"
+printf 'existing bash config\n' > "$temp_dir/home/.bashrc"
+printf 'existing zsh config\n' > "$temp_dir/home/.zshrc"
+chezmoi \
+  --source "$repo_root" \
+  --destination "$temp_dir/home" \
+  --persistent-state "$temp_dir/state.boltdb" \
+  apply
+
+test -f "$temp_dir/home/.config/mise/config.toml"
+test -f "$temp_dir/home/.config/mise/activate.bash"
+test -f "$temp_dir/home/.config/mise/activate.zsh"
+test -f "$temp_dir/home/.config/mise/activate.fish"
+test -f "$temp_dir/home/.openclaw/openclaw.json"
+test -f "$temp_dir/home/.openclaw/workspace/main/AGENTS.md"
+test -x "$temp_dir/home/.local/bin/openclaw-health"
+test -f "$temp_dir/home/.config/fish/conf.d/mise.fish"
+grep -Fxq 'existing bash config' "$temp_dir/home/.bashrc"
+grep -Fxq 'existing zsh config' "$temp_dir/home/.zshrc"
+grep -Fq 'activate.bash' "$temp_dir/home/.bashrc"
+grep -Fq 'activate.zsh' "$temp_dir/home/.zshrc"
+bash -n \
+  "$temp_dir/home/.bashrc" \
+  "$temp_dir/home/.zshrc" \
+  "$temp_dir/home/.config/mise/activate.bash" \
+  "$temp_dir/home/.config/mise/activate.zsh"
+test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.bashrc")" -eq 1
+test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.zshrc")" -eq 1
+
+chezmoi \
+  --source "$repo_root" \
+  --destination "$temp_dir/home" \
+  --persistent-state "$temp_dir/state.boltdb" \
+  apply
+
+test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.bashrc")" -eq 1
+test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.zshrc")" -eq 1
+
+printf 'Chezmoi targets render and apply idempotently in an isolated home.\n'

@@ -1,0 +1,16 @@
+FROM ghcr.io/openclaw/openclaw@sha256:72b2cef0106d8a6bbc0d7a75fdd61df66d759e3a0ea2dd600ca035b7dcbb44f8
+
+ARG MISE_VERSION=2026.11.14
+
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://mise.run \
+      | MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION="${MISE_VERSION}" sh
+
+COPY --chown=node:node .chezmoiroot mise.toml mise.lock /opt/dotfiles/
+COPY --chown=node:node home/ /opt/dotfiles/home/
+COPY --chown=node:node tests/docker/entrypoint.sh /opt/dotfiles/tests/docker/entrypoint.sh
+
+USER node

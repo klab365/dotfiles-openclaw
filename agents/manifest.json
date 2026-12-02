@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "status": "architecture-contract",
+  "agents": [
+    {
+      "id": "main",
+      "title": "Chief of Staff",
+      "purpose": "Triage user requests, delegate to specialists, and synthesize results.",
+      "capabilities": ["request.classify", "agent.delegate", "result.summarize"],
+      "read_only": true,
+      "requires_approval": []
+    },
+    {
+      "id": "pr-reviewer",
+      "title": "Pull Request Reviewer",
+      "purpose": "Review diffs and report actionable findings with evidence.",
+      "capabilities": ["git.read", "pull_request.read"],
+      "read_only": true,
+      "requires_approval": []
+    },
+    {
+      "id": "researcher",
+      "title": "Researcher",
+      "purpose": "Research a question and prepare a sourced briefing.",
+      "capabilities": ["web.search", "web.read"],
+      "read_only": true,
+      "requires_approval": []
+    },
+    {
+      "id": "mail-worker",
+      "title": "Mail Worker",
+      "purpose": "Review mail and prepare response drafts.",
+      "capabilities": ["mail.read", "mail.draft"],
+      "read_only": false,
+      "requires_approval": ["mail.send"]
+    },
+    {
+      "id": "meeting-prep",
+      "title": "Meeting Preparation",
+      "purpose": "Prepare meeting briefings from calendar events and relevant notes; draft follow-ups.",
+      "capabilities": ["calendar.read", "notes.read", "follow_up.draft"],
+      "read_only": true,
+      "requires_approval": ["calendar.write", "mail.send"]
+    }
+  ]
+}

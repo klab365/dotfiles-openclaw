@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenClaw agent architecture contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "agents"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "status": { "const": "architecture-contract" },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "purpose", "capabilities", "read_only", "requires_approval"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "title": { "type": "string", "minLength": 1 },
+          "purpose": { "type": "string", "minLength": 1 },
+          "capabilities": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "read_only": { "type": "boolean" },
+          "requires_approval": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+        }
+      }
+    }
+  }
+}

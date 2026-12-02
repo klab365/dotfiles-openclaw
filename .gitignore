@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+.mise.local.toml
+mise.local.lock
+
+.openclaw/
+.openclaw-data/

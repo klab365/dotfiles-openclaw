@@ -1,0 +1,46 @@
+[tools]
+python = "3.13"
+node = "24"
+chezmoi = "2.74.2"
+
+[tasks.dotfiles-diff]
+description = "Preview the chezmoi changes this repository would make to the home directory"
+run = 'chezmoi --source "$PWD" diff'
+
+[tasks.dotfiles-apply]
+description = "Apply this repository's chezmoi-managed home files"
+run = 'chezmoi --source "$PWD" apply'
+
+[tasks.skills-install]
+description = "Install optional dependencies for the Vercel Skills CLI"
+run = "npm ci"
+
+[tasks.validate]
+description = "Check mise lockfile, chezmoi targets, and task definitions"
+run = "mise lock --check && bash scripts/check_chezmoi.sh && mise tasks validate"
+
+[tasks.test-install]
+description = "Create the local test environment from tests/requirements.txt"
+run = "test -x .venv/bin/python || python -m venv .venv; .venv/bin/python -m pip install --disable-pip-version-check -r tests/requirements.txt"
+
+[tasks.test]
+description = "Run agent-manifest contract tests locally"
+depends = ["test-install"]
+run = ".venv/bin/python -m pytest -q tests/test_agent_manifest.py"
+
+[tasks.smoke-test]
+description = "Start the configured five-agent OpenClaw smoke instance for manual use"
+run = "bash scripts/start_smoke.sh"
+
+[tasks.smoke-test-stop]
+description = "Stop and remove the disposable OpenClaw smoke instance"
+run = "bash scripts/stop_smoke.sh"
+
+[tasks.e2e]
+description = "Run host-side API/Playwright tests against one disposable OpenClaw container"
+depends = ["test-install"]
+run = "bash scripts/run_e2e.sh"
+
+[tasks.lock]
+description = "Refresh mise tool versions and lockfile"
+run = "mise lock"

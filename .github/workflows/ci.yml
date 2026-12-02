@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v2
+        with:
+          install: false
+
+      - name: Install locked tools
+        run: mise install --locked
+
+      - name: Validate lockfiles and mise tasks
+        run: mise run validate
+
+      - name: Run contract tests
+        run: mise run test
+
+      - name: Install Playwright system dependencies
+        run: sudo .venv/bin/python -m playwright install-deps chromium
+
+      - name: Start disposable OpenClaw and test API/UI
+        run: mise run e2e
