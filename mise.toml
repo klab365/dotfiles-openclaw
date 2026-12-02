@@ -2,7 +2,7 @@
 python = "3.13.18"
 node = "24.23.0"
 chezmoi = "2.74.2"
-"npm:openclaw" = "2026.11.12"
+"npm:openclaw" = "2026.12.1"
 
 [tasks.dotfiles-diff]
 description = "Preview the chezmoi changes this repository would make to the home directory"
