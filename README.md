@@ -19,7 +19,7 @@ mise run dotfiles-apply
 
 Optional: Für die Skills-CLI zusätzlich `mise run skills-install` ausführen; sie ist nicht für Dotfiles oder den OpenClaw-Smoke-Test erforderlich.
 
-Alle fünf Agenten-Workspaces enthalten verwaltete `AGENTS.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` und `BOOTSTRAP.md` mit rollenbezogenen Anweisungen. Die `BOOTSTRAP.md` kennzeichnet jeden Workspace als eingerichtet und verhindert das Erststart-Interview nach Name, Vibe und Emoji. Unbekannte persönliche Angaben werden nicht angenommen. Alle Rollen besitzen außerdem einen Namen und ein Emoji in der OpenClaw-Konfiguration.
+Die beiden Agenten-Workspaces (`main` und `pr-reviewer`) enthalten verwaltete `AGENTS.md`, `IDENTITY.md`, `SOUL.md`, `USER.md` und `BOOTSTRAP.md` mit rollenbezogenen Anweisungen. Die `BOOTSTRAP.md` kennzeichnet jeden Workspace als eingerichtet und verhindert das Erststart-Interview nach Name, Vibe und Emoji. Unbekannte persönliche Angaben werden nicht angenommen. Alle Rollen besitzen außerdem einen Namen und ein Emoji in der OpenClaw-Konfiguration.
 
 Chezmoi verwaltet derzeit:
 
@@ -43,7 +43,7 @@ Für den VPS/LXC müssen Tailscale installiert und am Tailnet angemeldet, MagicD
 mise run smoke-test
 ```
 
-Der OpenClaw-Container führt beim Start `mise install` aus und lässt danach Chezmoi die Dotfiles aus dem ins Image kopierten Repository-Source anwenden. OpenClaw selbst kommt dort aus dem gepinnten Basis-Image; der Chezmoi-Hook für den Host-Systemd-Service ist deaktiviert. So werden die fünf Rollen aus `agents/manifest.json` tatsächlich im Container eingerichtet. Die Task validiert die native Konfiguration, prüft das Agenten-Roster und gibt eine kurzlebige Control-UI-Pairing-URL aus. Öffne sie lokal innerhalb von zehn Minuten; behandle sie wie ein Zugangstoken. Die Instanz läuft auf `http://127.0.0.1:18789/`.
+Der OpenClaw-Container führt beim Start `mise install` aus und lässt danach Chezmoi die Dotfiles aus dem ins Image kopierten Repository-Source anwenden. OpenClaw selbst kommt dort aus dem gepinnten Basis-Image; der Chezmoi-Hook für den Host-Systemd-Service ist deaktiviert. So werden die beiden Rollen aus `agents/manifest.json` tatsächlich im Container eingerichtet. Die Task validiert die native Konfiguration, prüft das Agenten-Roster und gibt eine kurzlebige Control-UI-Pairing-URL aus. Öffne sie lokal innerhalb von zehn Minuten; behandle sie wie ein Zugangstoken. Die Instanz läuft auf `http://127.0.0.1:18789/`.
 
 Für einen echten Ollama-Cloud-Aufruf die lokale, ignorierte Env-Datei anlegen, den eigenen API-Key eintragen und dann denselben Smoke-Test starten:
 

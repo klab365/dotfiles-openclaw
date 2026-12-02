@@ -20,7 +20,7 @@ test -f "$temp_dir/home/.config/mise/activate.bash"
 test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
-for agent in main pr-reviewer researcher mail-worker meeting-prep; do
+for agent in main pr-reviewer; do
   workspace="$temp_dir/home/.openclaw/workspace/$agent"
   for file in AGENTS.md IDENTITY.md SOUL.md USER.md BOOTSTRAP.md; do
     test -f "$workspace/$file"

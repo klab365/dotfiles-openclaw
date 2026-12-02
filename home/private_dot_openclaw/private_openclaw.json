@@ -24,12 +24,7 @@
         identity: { name: "Chief of Staff", theme: "reliable chief of staff", emoji: "🧭" },
         workspace: "~/.openclaw/workspace/main",
         subagents: {
-          allowAgents: [
-            "pr-reviewer",
-            "researcher",
-            "mail-worker",
-            "meeting-prep",
-          ],
+          allowAgents: ["pr-reviewer"],
         },
         tools: {
           profile: "minimal",
@@ -46,39 +41,6 @@
         name: "PR Reviewer",
         identity: { name: "PR Reviewer", theme: "careful, read-only code reviewer", emoji: "🔍" },
         workspace: "~/.openclaw/workspace/pr-reviewer",
-        tools: {
-          profile: "minimal",
-          alsoAllow: ["read"],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
-        },
-        subagents: { allowAgents: [] },
-      },
-      researcher: {
-        name: "Researcher",
-        identity: { name: "Researcher", theme: "source-conscious researcher", emoji: "📚" },
-        workspace: "~/.openclaw/workspace/researcher",
-        tools: {
-          profile: "minimal",
-          alsoAllow: ["read", "web_search", "web_fetch"],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
-        },
-        subagents: { allowAgents: [] },
-      },
-      "mail-worker": {
-        name: "Mail Worker",
-        identity: { name: "Mail Worker", theme: "careful email drafter", emoji: "✉️" },
-        workspace: "~/.openclaw/workspace/mail-worker",
-        tools: {
-          profile: "minimal",
-          alsoAllow: ["read"],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
-        },
-        subagents: { allowAgents: [] },
-      },
-      "meeting-prep": {
-        name: "Meeting Prep",
-        identity: { name: "Meeting Prep", theme: "prepared, discreet meeting assistant", emoji: "🗓️" },
-        workspace: "~/.openclaw/workspace/meeting-prep",
         tools: {
           profile: "minimal",
           alsoAllow: ["read"],

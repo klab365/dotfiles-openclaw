@@ -19,7 +19,7 @@ mise run smoke-test
 
 With a key, `smoke-test` sends one request to `ollama-cloud/minimax-m3`; without a key it reports that the model request was skipped. Set `OPENCLAW_SKIP_MODEL_SMOKE=1` to skip the model call even when `.env` contains a key. This consumes Ollama Cloud quota. Do not commit or paste `.env` contents into logs.
 
-`mise run e2e` starts the same single temporary OpenClaw container; its entrypoint installs mise tools and provisions the OpenClaw home with Chezmoi. The pytest suite and `klab-pytest-toolkit-web` Playwright client run directly on the host using `.venv`; Chromium is installed into the local Playwright cache. Its default host port is `18889` so it can run alongside the manual smoke instance. The tests check `/healthz`, the Control UI, native config, and the five-agent roster. Compose and the temporary container are removed when the command exits.
+`mise run e2e` starts the same single temporary OpenClaw container; its entrypoint installs mise tools and provisions the OpenClaw home with Chezmoi. The pytest suite and `klab-pytest-toolkit-web` Playwright client run directly on the host using `.venv`; Chromium is installed into the local Playwright cache. Its default host port is `18889` so it can run alongside the manual smoke instance. The tests check `/healthz`, the Control UI, native config, and the two-agent roster. Compose and the temporary container are removed when the command exits.
 
 Override the loopback ports if needed:
 

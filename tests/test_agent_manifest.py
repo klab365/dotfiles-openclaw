@@ -22,25 +22,18 @@ def test_expected_chief_of_staff_roles_are_present() -> None:
     manifest = load_json(ROOT / "agents/manifest.json")
     agent_ids = {agent["id"] for agent in manifest["agents"]}
 
-    assert agent_ids == {
-        "main",
-        "pr-reviewer",
-        "researcher",
-        "mail-worker",
-        "meeting-prep",
-    }
+    assert agent_ids == {"main", "pr-reviewer"}
 
 
-def test_external_actions_are_explicitly_gated() -> None:
+def test_review_flow_is_read_only_and_comment_publishing_is_gated() -> None:
     manifest = load_json(ROOT / "agents/manifest.json")
     agents = {agent["id"]: agent for agent in manifest["agents"]}
 
-    assert agents["mail-worker"]["requires_approval"] == ["mail.send"]
-    assert "calendar.write" in agents["meeting-prep"]["requires_approval"]
-    assert "mail.send" in agents["meeting-prep"]["requires_approval"]
+    assert agents["main"]["read_only"] is True
+    assert "pull_request.comment.publish" in agents["main"]["requires_approval"]
     assert agents["pr-reviewer"]["read_only"] is True
-    assert agents["researcher"]["read_only"] is True
-    assert agents["meeting-prep"]["read_only"] is True
+    assert "pull_request.comment.draft" in agents["pr-reviewer"]["capabilities"]
+    assert "pull_request.comment.publish" not in agents["pr-reviewer"]["capabilities"]
 
 
 def test_agent_ids_are_unique() -> None:
