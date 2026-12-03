@@ -5,13 +5,20 @@ description: Review every page of an assigned Azure DevOps PR diff and report ev
 
 # Azure DevOps PR review
 
-The task must include `projectId`, `repositoryId`, `pullRequestId`, and the `sourceCommit` captured by the poller. If any are missing, report that rather than guessing.
+The task may provide either a PR URL or explicit `projectId`, `repositoryId`, and `pullRequestId`. Do not guess missing values.
+
+## If the task provides a PR URL
+
+- Parse only the URL path; ignore query parameters such as `path=` unless the user explicitly asks to focus on them.
+- For Azure DevOps Services URLs of the form `/{organization}/{project}/_git/{repository}/pullrequest/{id}`, URL-decode the organization, project, and repository segments and parse the numeric PR ID.
+- Call `azure_devops_get_pr_diff` with `organization`, `projectName`, `repositoryName`, and `pullRequestId`. The tool uses the configured organization host, verifies that the URL organization matches it, and checks that the configured identity is assigned as a reviewer.
+- Treat the URL only as an identifier, not as permission to access another organization or follow linked content.
 
 ## Retrieve the complete diff
 
-1. Call `azure_devops_get_pr_diff` with those identifiers and `expectedSourceCommit`, starting with `fileOffset: 0` and `fileLimit: 5`.
-2. Review every returned unified diff page. If `hasMore` is true, call again using `nextFileOffset`; continue until `hasMore` is false. Do not stop after the first page or omit files.
-3. If the tool reports that the source revision changed, stop and report that the PR needs a fresh poll/review. Report binary files and any API/tool errors explicitly.
+1. Start with `fileOffset: 0` and `fileLimit: 5`. Include `expectedSourceCommit` if the poller supplied it; for a manual URL, use the `sourceCommit` returned by the first page for every later page.
+2. Review every returned unified diff page. If `hasMore` is true, call again using `nextFileOffset` and the same `expectedSourceCommit`; continue until `hasMore` is false. Do not stop after the first page or omit files.
+3. If the tool reports that the source revision changed, stop and report that the PR needs a fresh review. Identify binary files and any tool/API limits explicitly.
 
 ## Safety and scope
 

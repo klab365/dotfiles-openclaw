@@ -120,7 +120,18 @@ test("diff returns every file in pages and pins them to the polled source revisi
     item: { path: `/src/${filePath}` },
   }));
   const sdk = fakeSdk({
+    coreApi: {
+      async getProject(name) {
+        assert.equal(name, "Roche - Multisensor Testsystem BGE");
+        return { id: "project-id" };
+      },
+    },
     gitApi: {
+      async getRepository(name, projectId) {
+        assert.equal(name, "OscarClient");
+        assert.equal(projectId, "project-id");
+        return { id: "repo-id" };
+      },
       async getPullRequest() {
         return {
           title: "Update behavior",
@@ -140,22 +151,24 @@ test("diff returns every file in pages and pins them to the polled source revisi
     },
   });
   const { tools } = register({
-    organizationUrl: "https://dev.azure.com/example-org",
+    organizationUrl: "https://dev.azure.com/konplan",
     readToken: "read-only-token",
     assignedIdentityId: "user-id",
   }, sdk);
   const getDiff = tools.get("azure_devops_get_pr_diff");
   const first = JSON.parse((await getDiff.execute("test", {
-    projectId: "project-id",
-    repositoryId: "repo-id",
+    organization: "konplan",
+    projectName: "Roche - Multisensor Testsystem BGE",
+    repositoryName: "OscarClient",
     pullRequestId: 23,
     expectedSourceCommit: "source-commit",
     fileOffset: 0,
     fileLimit: 2,
   })).content[0].text);
   const second = JSON.parse((await getDiff.execute("test", {
-    projectId: "project-id",
-    repositoryId: "repo-id",
+    organization: "konplan",
+    projectName: "Roche - Multisensor Testsystem BGE",
+    repositoryName: "OscarClient",
     pullRequestId: 23,
     expectedSourceCommit: "source-commit",
     fileOffset: first.nextFileOffset,
@@ -169,7 +182,7 @@ test("diff returns every file in pages and pins them to the polled source revisi
   assert.equal(second.files.length, 1);
   assert.match(second.files[0].patch, /\+new: \/src\/c\.ts/);
   await assert.rejects(
-    getDiff.execute("test", { projectId: "project-id", repositoryId: "repo-id", pullRequestId: 23, expectedSourceCommit: "stale" }),
+    getDiff.execute("test", { organization: "konplan", projectName: "Roche - Multisensor Testsystem BGE", repositoryName: "OscarClient", pullRequestId: 23, expectedSourceCommit: "stale" }),
     /source revision changed/,
   );
 });
