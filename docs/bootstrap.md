@@ -7,9 +7,9 @@ mise muss einmalig außerhalb dieses Repositories installiert werden, z. B. mit 
 1. `mise.toml` beschreibt die direkt gepinnten Projektwerkzeuge. `chezmoi` und OpenClaw sind dabei ganz normale mise-Tools.
 2. `mise install` installiert die Projektwerkzeuge, die für Chezmoi und den Apply-Schritt benötigt werden.
 3. `mise run dotfiles-diff` zeigt die geplanten Home-Verzeichnis-Änderungen.
-4. `mise run dotfiles-apply` führt `chezmoi apply` mit dem lokalen Repository als Source aus. Der Chezmoi-Post-Apply-Hook installiert anschließend das gepinnte OpenClaw via mise und richtet auf Linux/systemd den User-Service ein.
+4. `mise run dotfiles-apply` führt `chezmoi apply` mit dem lokalen Repository als Source aus. Der Chezmoi-Post-Apply-Hook installiert anschließend das gepinnte OpenClaw via mise, richtet auf Linux/systemd den User-Service ein und startet den Gateway bei Änderungen an der Konfiguration oder am Azure-DevOps-Plugin neu.
 
-Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss als einmalige Voraussetzung bereits vorhanden sein. Das Chezmoi-Post-Apply-Script übernimmt danach auf Linux/systemd die mise-Installation und richtet den OpenClaw-User-Service ein. Tailscale muss vor dem Apply installiert und angemeldet sein. Bei einem nicht privilegierten Benutzer erteilt das Script per `sudo` Operator-Zugriff und aktiviert systemd-Linger. Root wird nur in einem erkannten LXC-Container unterstützt; dort läuft der Dienst mit Root-Rechten innerhalb des Containers. Auf normalen Hosts ist ein nicht privilegierter Service-Benutzer erforderlich. Es wird kein Modell vorgegeben. Wähle nach dem Apply in der OpenClaw-Control-UI unter **Settings → Models** einen Anbieter, richte dessen Zugangsdaten ein und setze das gewünschte Standardmodell.
+Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss als einmalige Voraussetzung bereits vorhanden sein. Das Chezmoi-Post-Apply-Script übernimmt danach auf Linux/systemd die mise-Installation und richtet den OpenClaw-User-Service ein; Änderungen an der nativen Konfiguration oder am Azure-DevOps-Plugin lösen einen Gateway-Neustart aus. Tailscale muss vor dem Apply installiert und angemeldet sein. Bei einem nicht privilegierten Benutzer erteilt das Script per `sudo` Operator-Zugriff und aktiviert systemd-Linger. Root wird nur in einem erkannten LXC-Container unterstützt; dort läuft der Dienst mit Root-Rechten innerhalb des Containers. Auf normalen Hosts ist ein nicht privilegierter Service-Benutzer erforderlich. Es wird kein Modell vorgegeben. Wähle nach dem Apply in der OpenClaw-Control-UI unter **Settings → Models** einen Anbieter, richte dessen Zugangsdaten ein und setze das gewünschte Standardmodell.
 
 ## Chezmoi-Targets
 
@@ -25,6 +25,8 @@ Es gibt bewusst kein Shell-Bootstrap-Script zum Installieren von mise: mise muss
 | `home/modify_dot_bashrc` | Idempotenter mise-Aktivierungsblock in `~/.bashrc` |
 | `home/modify_dot_zshrc` | Idempotenter mise-Aktivierungsblock in `~/.zshrc` |
 | `home/private_dot_openclaw/private_openclaw.json` | `~/.openclaw/openclaw.json` (privat) |
+| `home/private_dot_openclaw/private_extensions/azure-devops-pr/` | `~/.openclaw/extensions/azure-devops-pr/` (Plugin-Code, regulär von Chezmoi verwaltet) |
+| `home/private_dot_openclaw/create_private_azure-devops.json5` | `~/.openclaw/azure-devops.json5` (private UI-Einstellungen, nur beim ersten Apply angelegt) |
 | `home/private_dot_openclaw/workspace/` | `~/.openclaw/workspace/` (privates Verzeichnis) |
 | `home/dot_local/bin/executable_openclaw-health` | `~/.local/bin/openclaw-health` |
 
@@ -45,6 +47,17 @@ mise run dotfiles-apply
 ```
 
 `chezmoi apply` wird ohne `--force` ausgeführt. Vorhandene abweichende Dateien werden daher nicht stillschweigend überschrieben. OpenClaw-Runtime-Daten wie SQLite-Dateien, Auth-Profile und Sessions liegen zwar unter `~/.openclaw`, sind aber keine Chezmoi-Targets.
+
+## Azure-DevOps-PR-Review konfigurieren
+
+Nach dem Apply den privaten OpenClaw-Zugang über Tailscale öffnen:
+
+1. Unter **Plugins → Installed → Azure DevOps PR** die Organisations-URL, getrennte Read-/Write-PATs und optional die Reviewer-Identität konfigurieren. Für Azure DevOps Services `https://dev.azure.com/<organisation>` und API-Version `7.1` verwenden; bei selbst gehostetem Azure DevOps Server die passende Collection-URL und unterstützte API-Version eintragen. Read- und Write-PAT müssen derselben Azure-Identität gehören. Der Read-PAT braucht **Project and Team: Read** sowie **Code: Read** und Zugriff auf die gewünschten Projekte. Wenn **Reviewer identity ID** leer bleibt, brauchen beide PATs außerdem **Profile: Read**, damit das Plugin ihre Identität vergleichen kann; alternativ die Reviewer-ID manuell eintragen. Der Write-PAT braucht **Code: Read & write** und wird nur nach einer einmaligen OpenClaw-UI-Freigabe für Kommentare verwendet. Beide Tokens als sensible Werte behandeln und nie ins Repository übernehmen.
+2. **Notify about existing assigned PRs on first poll** ist standardmäßig aus: der erste Poll setzt nur den Ausgangsstand. Anschließend werden neue oder materiell geänderte PRs gemeldet.
+3. Unter **Automations** einen wiederkehrenden Agent-Turn für `main` anlegen, z. B. alle fünf Minuten. Im Main-Chat ausführen und als Nachricht `Use the azure-devops-pr-monitor skill to check assigned Azure DevOps PRs, review changed PRs, and report only new results.` eintragen. Das Ergebnis erscheint in der Control-UI. Den Job kannst du dort pausieren oder löschen.
+4. Für jeden Kommentarentwurf erscheint eine separate einmalige Freigabe. Nur **Allow once** veröffentlicht genau diesen Kommentar; Reviewer und Skill können nicht selbst veröffentlichen.
+
+OpenClaw schreibt seine Plugin-Einstellungen über den `$include` in `~/.openclaw/azure-devops.json5`. Diese private Chezmoi-`create_`-Datei wird nur beim ersten Apply angelegt und danach von der UI verwaltet; spätere Applies überschreiben ihre lokalen Werte nicht. PATs trotzdem niemals mit `chezmoi add` in die Repository-Source übernehmen.
 
 ## Skills-CLI
 

@@ -1,0 +1,4 @@
+{
+  load: { paths: ["~/.openclaw/extensions/azure-devops-pr"] },
+  entries: { "azure-devops-pr": { enabled: true } },
+}

@@ -20,8 +20,11 @@ test -f "$temp_dir/home/.config/mise/activate.bash"
 test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
+test -f "$temp_dir/home/.openclaw/azure-devops.json5"
 test -f "$temp_dir/home/.openclaw/workspace/main/skills/azure-devops-pr-monitor/SKILL.md"
 test -f "$temp_dir/home/.openclaw/workspace/pr-reviewer/skills/azure-devops-pr-review/SKILL.md"
+test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/index.js"
+test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/openclaw.plugin.json"
 if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
   echo "OpenClaw dotfiles must not define a default model." >&2
   exit 1
@@ -35,6 +38,7 @@ for agent in main pr-reviewer; do
   grep -Fq 'Führe kein Erststart-Interview' "$workspace/BOOTSTRAP.md"
 done
 test -x "$temp_dir/home/.local/bin/openclaw-health"
+printf '\n// local OpenClaw UI setting\n' >> "$temp_dir/home/.openclaw/azure-devops.json5"
 test -f "$temp_dir/home/.config/fish/conf.d/mise.fish"
 grep -Fxq 'existing bash config' "$temp_dir/home/.bashrc"
 grep -Fxq 'existing zsh config' "$temp_dir/home/.zshrc"
@@ -56,5 +60,6 @@ chezmoi \
 
 test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.bashrc")" -eq 1
 test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.zshrc")" -eq 1
+grep -Fq '// local OpenClaw UI setting' "$temp_dir/home/.openclaw/azure-devops.json5"
 
-printf 'Chezmoi targets render and apply idempotently in an isolated home.\n'
+printf 'Chezmoi targets render and apply idempotently; UI-owned Azure settings persist.\n'

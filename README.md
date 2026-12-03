@@ -27,17 +27,23 @@ Chezmoi verwaltet derzeit:
 
 - `~/.config/mise/config.toml` und Bash/Zsh/Fish-Integration – mise-Defaults und Shell-Aktivierung
 - `~/.openclaw/openclaw.json` und `~/.openclaw/workspace/` – OpenClaw-Konfiguration und Rollen-Anweisungen
+- `~/.openclaw/extensions/azure-devops-pr/` – vom Repo verwalteter Azure-DevOps-Plugin-Code
+- `~/.openclaw/azure-devops.json5` – einmalig angelegte, danach UI-verwaltete Azure-Einstellungen
 - `~/.local/bin/openclaw-health` – kleiner verwalteter Health-Check
 
 OpenClaw-Datenbanken, Sessions, Auth-Profile und Secrets bleiben Runtime-Daten und werden nicht von Chezmoi versioniert. Auf dem Host bleibt der Gateway an Loopback gebunden; OpenClaw verwaltet Tailscale Serve für den privaten HTTPS-Zugang im Tailnet. Docker schaltet Serve explizit ab und verwendet Token-Auth; der Test-Port wird nur an `127.0.0.1` veröffentlicht.
 
-Ein Chezmoi-Post-Apply-Script führt bei Änderungen an der OpenClaw-Konfiguration oder `mise.toml` `mise install` aus und registriert/aktualisiert anschließend OpenClaws systemd-User-Service. Auf normalen Linux-Hosts Chezmoi als dedizierten, nicht privilegierten Benutzer mit funktionierendem `sudo` ausführen. Root wird nur in einem erkannten LXC-Container unterstützt; der Gateway läuft dann mit Root-Rechten innerhalb des Containers. Tailscale muss bereits installiert, angemeldet und erreichbar sein. Das Script richtet für nicht privilegierte Benutzer mit `sudo` den Tailscale-Operator ein; für beide Betriebsarten aktiviert es systemd-Linger, damit der Dienst nach Abmeldung und Neustart weiterläuft. Im Docker-Smoke-Test ist dieser Host-Service-Schritt ausdrücklich deaktiviert.
+Ein Chezmoi-Post-Apply-Script führt bei Änderungen an der OpenClaw-Konfiguration, `mise.toml` oder dem Azure-DevOps-Plugin `mise install` aus und registriert/aktualisiert anschließend OpenClaws systemd-User-Service. Auf normalen Linux-Hosts Chezmoi als dedizierten, nicht privilegierten Benutzer mit funktionierendem `sudo` ausführen. Root wird nur in einem erkannten LXC-Container unterstützt; der Gateway läuft dann mit Root-Rechten innerhalb des Containers. Tailscale muss bereits installiert, angemeldet und erreichbar sein. Das Script richtet für nicht privilegierte Benutzer mit `sudo` den Tailscale-Operator ein; für beide Betriebsarten aktiviert es systemd-Linger, damit der Dienst nach Abmeldung und Neustart weiterläuft. Im Docker-Smoke-Test ist dieser Host-Service-Schritt ausdrücklich deaktiviert.
 
 ### Tailscale Serve auf dem Host
 
 Die Host-Konfiguration verwendet `gateway.tailscale.mode: "serve"` und Token-Auth. Mit `gateway.auth.allowTailscale: true` kann die Control-UI WebSocket-Authentifizierung die von Tailscale verifizierte Identität verwenden. Das setzt voraus, dass der Host und die zugelassenen Tailnet-Mitglieder vertrauenswürdig sind. Direkte lokale/API-Clients können weiterhin `OPENCLAW_GATEWAY_TOKEN` benötigen; diesen Token nur als Laufzeit-Secret bereitstellen, niemals in Git.
 
 Für den VPS/LXC müssen Tailscale installiert und am Tailnet angemeldet, MagicDNS und HTTPS-Zertifikate im Tailscale-Adminbereich aktiviert sowie der Zugriff der gewünschten Clients auf TCP `443` durch die Tailnet-Policy erlaubt sein. Im LXC muss Tailscale außerdem die erforderlichen Netzwerkfunktionen nutzen können. OpenClaw veröffentlicht den Gateway-Port `18789` nicht direkt im LAN oder Internet. Nach dem Start lässt sich die Route mit `tailscale serve status` prüfen.
+
+### Azure-DevOps-PR-Review
+
+Das lokale Plugin `azure-devops-pr` kann alle für die konfigurierte Azure-Identität sichtbaren Projekte nach zugewiesenen PRs durchsuchen, Änderungen begrenzt lesen und Kommentare erst nach einer einmaligen Freigabe in der Control-UI veröffentlichen. Nach `chezmoi apply` die Organisation und getrennte Read-/Write-PATs unter **Plugins → Installed → Azure DevOps PR** konfigurieren. Danach unter **Automations** einen wiederkehrenden Agent-Turn für `main` anlegen; Details und ein Beispiel stehen in [`docs/bootstrap.md`](docs/bootstrap.md). Die UI-Einstellungen liegen in einer privaten, create-only Laufzeitdatei und bleiben bei späteren Applies erhalten. PATs dürfen nie mit `chezmoi add` in Git übernommen werden.
 
 ## OpenClaw ausprobieren
 

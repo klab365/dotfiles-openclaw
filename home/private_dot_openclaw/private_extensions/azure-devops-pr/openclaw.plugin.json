@@ -1,0 +1,55 @@
+{
+  "id": "azure-devops-pr",
+  "name": "Azure DevOps PR",
+  "description": "Read assigned Azure DevOps pull requests and publish comments only after explicit UI approval.",
+  "version": "0.1.0",
+  "categories": ["developer-tools"],
+  "activation": { "onStartup": true },
+  "contracts": {
+    "tools": [
+      "azure_devops_poll_assigned_prs",
+      "azure_devops_get_pr_diff",
+      "azure_devops_publish_comment"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "organizationUrl": { "type": "string", "format": "uri" },
+      "apiVersion": { "type": "string", "default": "7.1" },
+      "readToken": { "type": "string" },
+      "writeToken": { "type": "string" },
+      "assignedIdentityId": { "type": "string" },
+      "notifyExistingOnFirstRun": { "type": "boolean", "default": false }
+    }
+  },
+  "uiHints": {
+    "organizationUrl": {
+      "label": "Azure DevOps organization URL",
+      "placeholder": "https://dev.azure.com/your-organization"
+    },
+    "apiVersion": {
+      "label": "Azure DevOps REST API version",
+      "placeholder": "7.1 (default; use your server version if self-hosted)"
+    },
+    "readToken": {
+      "label": "Azure DevOps read PAT",
+      "placeholder": "PAT with Code Read",
+      "sensitive": true
+    },
+    "writeToken": {
+      "label": "Azure DevOps comment PAT",
+      "placeholder": "PAT with Code Read & Write; used only after UI approval",
+      "sensitive": true
+    },
+    "assignedIdentityId": {
+      "label": "Reviewer identity ID (optional)",
+      "placeholder": "Leave empty if PATs have Profile: Read"
+    },
+    "notifyExistingOnFirstRun": {
+      "label": "Notify about existing assigned PRs on first poll",
+      "help": "Off establishes a baseline without sending a burst of old PR notifications."
+    }
+  }
+}

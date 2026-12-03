@@ -27,5 +27,5 @@ Return:
 
 - **Summary:** concise description of the change and overall assessment.
 - **Findings:** ordered by severity (`critical`, `high`, `medium`, `low`), each with path, line range, evidence, impact, and a concrete fix. If there are no actionable findings, state that explicitly.
-- **Comment drafts:** optional, exact text for each proposed Azure DevOps comment, with file and line context when supported. Drafts are suggestions only and must never be published by this agent.
+- **Comment drafts:** optional, concise exact text (at most 250 characters) for each proposed Azure DevOps comment, with file and line context when supported. Drafts are suggestions only and must never be published by this agent.
 - **Limitations:** missing diff/context or checks that were not run.

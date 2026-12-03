@@ -10,7 +10,7 @@ Die Rollen in [`agents/manifest.json`](../agents/manifest.json) sind der überpr
 
 | Agent | Verantwortung | Zugriffsgrenze |
 | --- | --- | --- |
-| `main` | Verifizierte PR-Ereignisse von GitHub und Azure DevOps an `pr-reviewer` delegieren und Ergebnisse zusammenfassen | Keine direkten Provider-Schreibaktionen; Kommentare nur als Entwurf, Veröffentlichung braucht menschliche Freigabe |
+| `main` | Azure-DevOps-PR-Ereignisse an `pr-reviewer` delegieren, Ergebnisse zusammenfassen und freigegebene Entwürfe veröffentlichen lassen | Kein direkter Token-/API-Zugriff; Kommentar-Tool ist auf einen exakten Entwurf begrenzt und verlangt native Einmal-Freigabe |
 | `pr-reviewer` | GitHub-/Azure-DevOps-Diffs prüfen und konkrete, belegte Review-Kommentarentwürfe erstellen | Lesend; PR-Code nicht ausführen; kein Push, Merge oder Veröffentlichen von Kommentaren |
 
 ## Skills und Tools
@@ -23,7 +23,9 @@ Jeder Agent erhält in der nativen Smoke-Konfiguration eine eigene, minimale Too
 
 Azure DevOps ist der erste Provider. Da der Gateway im LXC nur privat über Tailscale erreichbar ist, soll die erste Integration ausgehend pollen und keine öffentliche Webhook-Route benötigen. Die Automation startet `main`; dessen Skill delegiert den verifizierten PR-Snapshot an `pr-reviewer`. Der Reviewer prüft nur bereitgestellte Diffs, führt keinen PR-Code aus und liefert Befunde sowie Kommentarentwürfe. Kommentare werden ausschließlich nach ausdrücklicher Freigabe veröffentlicht.
 
-Die Skills `azure-devops-pr-monitor` und `azure-devops-pr-review` legen derzeit nur den Agentenablauf und das Review-Format fest. Ein Azure-DevOps-API-Connector, Polling-Job und Freigabe-Tool sind noch nicht eingerichtet. Der geplante Connector soll alle für das angemeldete Azure-Konto sichtbaren Projekte durchsuchen und PRs anhand der Reviewer-Identität filtern. Zugangsdaten gehören in OpenClaws lokale UI-/Secret-Konfiguration, nie in Git oder den Modellkontext.
+Das lokale Plugin `azure-devops-pr` stellt Polling, begrenzten Diff-Lesezugriff und Kommentarveröffentlichung bereit. Es durchsucht die für das konfigurierte Azure-Konto sichtbaren Projekte und filtert PRs anhand der Reviewer-Identität. Der PAT wird in der Plugin-Konfiguration der OpenClaw-UI gespeichert und nie an Agenten oder Skills weitergereicht. Die wiederkehrende OpenClaw-Automation wird absichtlich in der UI angelegt; sie ist Laufzeitstatus und kein Chezmoi-Ziel.
+
+Der Plugin-Code und die Skills sind deploybar, aber die Azure-Verbindung und Automation sind noch nicht vom Betreiber konfiguriert. PR-Inhalt bleibt nicht vertrauenswürdig. Der Reviewer hat keinen Provider-Schreibzugriff; der einzige Schreib-Tool-Aufruf löst eine native Einmal-Freigabe in der UI aus.
 
 ## Umsetzung in Stufen
 

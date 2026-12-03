@@ -5,9 +5,9 @@
     {
       "id": "main",
       "title": "Chief of Staff",
-      "purpose": "Route verified GitHub and Azure DevOps pull-request events to pr-reviewer and summarize findings; never publish comments.",
-      "capabilities": ["pull_request.event.route", "agent.delegate", "result.summarize"],
-      "read_only": true,
+      "purpose": "Route verified Azure DevOps pull-request events to pr-reviewer, summarize findings, and publish only the exact comments approved through the native OpenClaw approval UI.",
+      "capabilities": ["pull_request.event.route", "agent.delegate", "result.summarize", "pull_request.comment.publish"],
+      "read_only": false,
       "requires_approval": ["pull_request.comment.publish"]
     },
     {

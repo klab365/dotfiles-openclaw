@@ -1,0 +1,10 @@
+{
+  "name": "openclaw-azure-devops-pr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "openclaw": {
+    "extensions": ["./index.js"],
+    "compat": { "pluginApi": ">=2026.5.17" }
+  }
+}

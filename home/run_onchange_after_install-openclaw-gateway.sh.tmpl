@@ -4,6 +4,9 @@ set -euo pipefail
 # Reconcile the user service when the OpenClaw config or locked toolchain changes.
 # OpenClaw config: {{ include "private_dot_openclaw/private_openclaw.json" | sha256sum }}
 # Mise config: {{ include "../mise.toml" | sha256sum }}
+# Azure DevOps plugin: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/index.js" | sha256sum }}
+# Azure DevOps plugin manifest: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/openclaw.plugin.json" | sha256sum }}
+# Azure DevOps plugin package: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/package.json" | sha256sum }}
 
 if [[ "${DOTFILES_SKIP_OPENCLAW_SERVICE:-0}" == "1" ]]; then
   echo "Skipping OpenClaw systemd setup (DOTFILES_SKIP_OPENCLAW_SERVICE=1)."
@@ -67,3 +70,4 @@ mise exec -- openclaw gateway install \
   --force \
   --runtime node \
   --runtime-path "$node_path"
+systemctl --user restart openclaw-gateway.service

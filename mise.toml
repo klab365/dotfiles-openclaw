@@ -27,7 +27,7 @@ run = "test -x .venv/bin/python || python -m venv .venv; .venv/bin/python -m pip
 [tasks.test]
 description = "Run agent-manifest contract tests locally"
 depends = ["test-install"]
-run = ".venv/bin/python -m pytest -q tests/test_agent_manifest.py"
+run = ".venv/bin/python -m pytest -q tests/test_agent_manifest.py && node --test tests/test_azure_devops_plugin.mjs"
 
 [tasks.smoke-test]
 description = "Start the configured five-agent OpenClaw smoke instance for manual use"

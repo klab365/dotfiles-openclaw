@@ -6,6 +6,7 @@
     auth: { mode: "token", allowTailscale: true },
     tailscale: { mode: "serve" },
   },
+  plugins: { $include: "./azure-devops.json5" },
   agents: {
     ownership: "explicit",
     defaults: {
@@ -33,6 +34,9 @@
             "agents_list",
             "sessions_list",
             "sessions_history",
+            "azure_devops_poll_assigned_prs",
+            "azure_devops_get_pr_diff",
+            "azure_devops_publish_comment",
           ],
           deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
         },
@@ -45,7 +49,18 @@
         tools: {
           profile: "minimal",
           alsoAllow: ["read"],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
+          deny: [
+            "gateway",
+            "exec",
+            "process",
+            "write",
+            "edit",
+            "apply_patch",
+            "message",
+            "azure_devops_poll_assigned_prs",
+            "azure_devops_get_pr_diff",
+            "azure_devops_publish_comment",
+          ],
         },
         subagents: { allowAgents: [] },
       },
