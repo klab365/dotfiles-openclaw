@@ -21,6 +21,7 @@ test -f "$temp_dir/home/.config/mise/activate.zsh"
 test -f "$temp_dir/home/.config/mise/activate.fish"
 test -f "$temp_dir/home/.openclaw/openclaw.json"
 test -f "$temp_dir/home/.openclaw/azure-devops.json5"
+test -f "$temp_dir/home/.openclaw/model.json5"
 test -f "$temp_dir/home/.openclaw/workspace/main/skills/azure-devops-pr-monitor/SKILL.md"
 test -f "$temp_dir/home/.openclaw/workspace/pr-reviewer/skills/azure-devops-pr-review/SKILL.md"
 test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/index.js"
@@ -41,6 +42,7 @@ for agent in main pr-reviewer; do
 done
 test -x "$temp_dir/home/.local/bin/openclaw-health"
 printf '\n// local OpenClaw UI setting\n' >> "$temp_dir/home/.openclaw/azure-devops.json5"
+printf '\n// local model selection\n' >> "$temp_dir/home/.openclaw/model.json5"
 test -f "$temp_dir/home/.config/fish/conf.d/mise.fish"
 grep -Fxq 'existing bash config' "$temp_dir/home/.bashrc"
 grep -Fxq 'existing zsh config' "$temp_dir/home/.zshrc"
@@ -63,5 +65,6 @@ chezmoi \
 test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.bashrc")" -eq 1
 test "$(grep -Fc '# >>> dotfiles-openclaw: mise activation >>>' "$temp_dir/home/.zshrc")" -eq 1
 grep -Fq '// local OpenClaw UI setting' "$temp_dir/home/.openclaw/azure-devops.json5"
+grep -Fq '// local model selection' "$temp_dir/home/.openclaw/model.json5"
 
-printf 'Chezmoi targets render and apply idempotently; UI-owned Azure settings persist.\n'
+printf 'Chezmoi targets render and apply idempotently; UI-owned settings persist.\n'

@@ -1,7 +1,7 @@
 {
   "id": "azure-devops-pr",
   "name": "Azure DevOps PR",
-  "description": "Read assigned Azure DevOps pull requests and publish comments only after explicit UI approval.",
+  "description": "Read assigned Azure DevOps pull requests and provide complete paginated diffs for review. Read-only; no comments are published.",
   "version": "0.1.0",
   "categories": ["developer-tools"],
   "activation": { "onStartup": true },
@@ -9,8 +9,7 @@
     "tools": [
       "azure_devops_test_connection",
       "azure_devops_poll_assigned_prs",
-      "azure_devops_get_pr_diff",
-      "azure_devops_publish_comment"
+      "azure_devops_get_pr_diff"
     ]
   },
   "configSchema": {
@@ -19,7 +18,7 @@
     "properties": {
       "organizationUrl": { "type": "string", "format": "uri" },
       "readToken": { "type": "string" },
-      "writeToken": { "type": "string" },
+      "writeToken": { "type": "string", "description": "Legacy credential retained for compatibility; unused by this read-only plugin." },
       "assignedIdentityId": { "type": "string" },
       "notifyExistingOnFirstRun": { "type": "boolean", "default": false }
     }
@@ -35,8 +34,8 @@
       "sensitive": true
     },
     "writeToken": {
-      "label": "Azure DevOps comment PAT",
-      "placeholder": "PAT with Code Read & Write; used only after UI approval",
+      "label": "Legacy write PAT (unused)",
+      "help": "This read-only version cannot publish comments. Clear any saved value.",
       "sensitive": true
     },
     "assignedIdentityId": {

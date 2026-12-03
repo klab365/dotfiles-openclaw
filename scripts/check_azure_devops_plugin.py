@@ -9,7 +9,6 @@ expected_tools = {
     "azure_devops_test_connection",
     "azure_devops_poll_assigned_prs",
     "azure_devops_get_pr_diff",
-    "azure_devops_publish_comment",
 }
 
 try:
@@ -25,12 +24,14 @@ actual_tools = set(plugin.get("toolNames", []))
 if actual_tools != expected_tools:
     raise SystemExit(f"Unexpected Azure DevOps tools: {sorted(actual_tools)}")
 
-approval_hooks = {hook.get("name") for hook in report.get("typedHooks", [])}
-if "before_tool_call" not in approval_hooks:
-    raise SystemExit("Azure DevOps publication approval hook is missing")
+hook_names = {hook.get("name") for hook in report.get("typedHooks", [])}
+if "before_tool_call" in hook_names:
+    raise SystemExit("Unexpected write-approval hook in the read-only Azure DevOps plugin")
 
 hints = plugin.get("configUiHints", {})
-if any(hints.get(field, {}).get("sensitive") is not True for field in ("readToken", "writeToken")):
-    raise SystemExit("Azure DevOps read/write PAT fields are not marked sensitive in the plugin UI")
+if hints.get("readToken", {}).get("sensitive") is not True:
+    raise SystemExit("Azure DevOps read PAT is not marked sensitive in the plugin UI")
+if "azure_devops_publish_comment" in actual_tools:
+    raise SystemExit("Read-only Azure DevOps plugin unexpectedly exposes comment publishing")
 
-print("Azure DevOps plugin tools, UI credential hint, and publication approval hook are loaded.")
+print("Azure DevOps read-only tools and sensitive PAT UI field are loaded.")

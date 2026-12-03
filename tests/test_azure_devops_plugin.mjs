@@ -113,7 +113,12 @@ test("poll emits newly assigned PRs once and stores no credential in poll state"
   }
 });
 
-test("PR diff reads bounded old and new file content without executing it", async () => {
+test("diff returns every file in pages and pins them to the polled source revision", async () => {
+  const changes = ["a.ts", "b.ts", "c.ts"].map((filePath, index) => ({
+    changeType: 2,
+    changeTrackingId: index + 1,
+    item: { path: `/src/${filePath}` },
+  }));
   const sdk = fakeSdk({
     gitApi: {
       async getPullRequest() {
@@ -123,79 +128,57 @@ test("PR diff reads bounded old and new file content without executing it", asyn
           lastMergeTargetCommit: { commitId: "target-commit" },
         };
       },
+      async getPullRequestReviewers() { return [{ id: "user-id" }]; },
       async getPullRequestIterations() { return [{ id: 2 }]; },
-      async getPullRequestIterationChanges() {
-        return { changeEntries: [{ changeType: "edit", item: { path: "/src/change.ts" } }] };
+      async getPullRequestIterationChanges(_repo, _pr, _iteration, _project, _top, skip) {
+        const entries = changes.slice(skip, skip + 2);
+        return { changeEntries: entries, nextSkip: skip + entries.length < changes.length ? skip + entries.length : 0 };
       },
-      async getItem(_repo, _path, _project, _scope, _recursion, _metadata, _latest, _download, version) {
-        return { content: version.version === "target-commit" ? "old line" : "new line" };
+      async getItem(_repo, filePath, _project, _scope, _recursion, _metadata, _latest, _download, version) {
+        return { content: `${version.version === "target-commit" ? "old" : "new"}: ${filePath}` };
       },
     },
   });
   const { tools } = register({
     organizationUrl: "https://dev.azure.com/example-org",
     readToken: "read-only-token",
+    assignedIdentityId: "user-id",
   }, sdk);
-  const result = await tools.get("azure_devops_get_pr_diff").execute("test", {
+  const getDiff = tools.get("azure_devops_get_pr_diff");
+  const first = JSON.parse((await getDiff.execute("test", {
     projectId: "project-id",
     repositoryId: "repo-id",
     pullRequestId: 23,
-  });
-  const diff = JSON.parse(result.content[0].text);
-  assert.equal(diff.files[0].oldText, "old line");
-  assert.equal(diff.files[0].newText, "new line");
-  assert.equal(diff.files[0].path, "/src/change.ts");
-});
-
-test("comment tool uses the separate write token for a narrowly scoped PR thread", async () => {
-  let captured;
-  const sdk = fakeSdk({
-    gitApi: {
-      async createThread(thread, repositoryId, pullRequestId, projectId) {
-        captured = { thread, repositoryId, pullRequestId, projectId };
-        return { id: 42 };
-      },
-    },
-  });
-  const { tools } = register({
-    organizationUrl: "https://dev.azure.com/example-org",
-    readToken: "unit-test-read-token",
-    writeToken: "unit-test-write-token",
-    assignedIdentityId: "same-user",
-  }, sdk);
-  const result = await tools.get("azure_devops_publish_comment").execute("test", {
+    expectedSourceCommit: "source-commit",
+    fileOffset: 0,
+    fileLimit: 2,
+  })).content[0].text);
+  const second = JSON.parse((await getDiff.execute("test", {
     projectId: "project-id",
     repositoryId: "repo-id",
     pullRequestId: 23,
-    body: "Please guard this nullable value.",
-    filePath: "/src/change.ts",
-    lineStart: 10,
-    lineEnd: 10,
-  });
-  assert.equal(captured.repositoryId, "repo-id");
-  assert.equal(captured.pullRequestId, 23);
-  assert.equal(captured.projectId, "project-id");
-  assert.equal(captured.thread.threadContext.rightFileStart.line, 10);
-  assert.equal(sdk.handlers[0].token, "unit-test-write-token");
-  assert.equal(JSON.parse(result.content[0].text).published, true);
+    expectedSourceCommit: "source-commit",
+    fileOffset: first.nextFileOffset,
+    fileLimit: 2,
+  })).content[0].text);
+  assert.equal(first.totalFiles, 3);
+  assert.equal(first.hasMore, true);
+  assert.equal(first.files.length, 2);
+  assert.match(first.files[0].patch, /-old: \/src\/a\.ts/);
+  assert.equal(second.hasMore, false);
+  assert.equal(second.files.length, 1);
+  assert.match(second.files[0].patch, /\+new: \/src\/c\.ts/);
+  await assert.rejects(
+    getDiff.execute("test", { projectId: "project-id", repositoryId: "repo-id", pullRequestId: 23, expectedSourceCommit: "stale" }),
+    /source revision changed/,
+  );
 });
 
-test("comment tool requests one-time approval and does not permit standing approval", async () => {
-  const { hooks } = register();
-  const beforeToolCall = hooks.get("before_tool_call");
-  const result = await beforeToolCall({
-    toolName: "azure_devops_publish_comment",
-    params: {
-      projectId: "project-id",
-      repositoryId: "repo-id",
-      pullRequestId: 23,
-      body: "This change needs a null check.",
-      filePath: "/src/example.ts",
-      lineStart: 10,
-      lineEnd: 10,
-    },
-  });
-  assert.deepEqual(result.requireApproval.allowedDecisions, ["allow-once", "deny"]);
-  assert.match(result.requireApproval.description, /This change needs a null check\./);
-  assert.equal(result.requireApproval.scope.kind, "external-post");
+test("the plugin exposes no comment publisher or approval hook", () => {
+  const { tools, hooks } = register();
+  assert.ok(tools.has("azure_devops_test_connection"));
+  assert.ok(tools.has("azure_devops_poll_assigned_prs"));
+  assert.ok(tools.has("azure_devops_get_pr_diff"));
+  assert.equal(tools.has("azure_devops_publish_comment"), false);
+  assert.equal(hooks.has("before_tool_call"), false);
 });

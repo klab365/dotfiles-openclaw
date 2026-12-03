@@ -17,7 +17,7 @@ mise run dotfiles-apply
 
 `mise install` installiert die in `mise.toml` konfigurierten Projektwerkzeuge. Beim `dotfiles-apply` führt der Chezmoi-Hook denselben Installationsschritt erneut aus und registriert anschließend den OpenClaw-Dienst. Chezmoi verwendet den lokalen Repository-Checkout als Source. `.chezmoiroot` begrenzt die verwalteten Home-Dateien auf `home/`; Projektcode und Docker-Konfiguration werden nicht ins Home-Verzeichnis kopiert. Bei Datei-Konflikten wird kein Chezmoi-`--force` verwendet.
 
-Die Dotfiles setzen absichtlich kein Standardmodell. Wähle nach dem Apply in der OpenClaw-Control-UI unter **Settings → Models** einen Anbieter, richte dessen Zugangsdaten ein und setze das gewünschte Standardmodell, bevor du Agenten verwendest.
+Die Dotfiles setzen absichtlich kein Standardmodell. Wähle nach dem Apply in der OpenClaw-Control-UI unter **Settings → Models** einen Anbieter, richte dessen Zugangsdaten ein und setze das gewünschte Standardmodell, bevor du Agenten verwendest. Die UI-Auswahl wird in `~/.openclaw/model.json5` gespeichert und bleibt bei späteren Applies erhalten.
 
 Optional: Für die Skills-CLI zusätzlich `mise run skills-install` ausführen; sie ist nicht für Dotfiles oder den OpenClaw-Smoke-Test erforderlich.
 
@@ -29,6 +29,7 @@ Chezmoi verwaltet derzeit:
 - `~/.openclaw/openclaw.json` und `~/.openclaw/workspace/` – OpenClaw-Konfiguration und Rollen-Anweisungen
 - `~/.openclaw/extensions/azure-devops-pr/` – vom Repo verwalteter Azure-DevOps-Plugin-Code
 - `~/.openclaw/azure-devops.json5` – einmalig angelegte, danach UI-verwaltete Azure-Einstellungen
+- `~/.openclaw/model.json5` – einmalig angelegte, danach UI-verwaltete Modellauswahl
 - `~/.local/bin/openclaw-health` – kleiner verwalteter Health-Check
 
 OpenClaw-Datenbanken, Sessions, Auth-Profile und Secrets bleiben Runtime-Daten und werden nicht von Chezmoi versioniert. Auf dem Host bleibt der Gateway an Loopback gebunden; OpenClaw verwaltet Tailscale Serve für den privaten HTTPS-Zugang im Tailnet. Docker schaltet Serve explizit ab und verwendet Token-Auth; der Test-Port wird nur an `127.0.0.1` veröffentlicht.
@@ -43,7 +44,7 @@ Für den VPS/LXC müssen Tailscale installiert und am Tailnet angemeldet, MagicD
 
 ### Azure-DevOps-PR-Review
 
-Das lokale Plugin `azure-devops-pr` kann alle für die konfigurierte Azure-Identität sichtbaren Projekte nach zugewiesenen PRs durchsuchen, Änderungen begrenzt lesen und Kommentare erst nach einer einmaligen Freigabe in der Control-UI veröffentlichen. Nach `chezmoi apply` die Organisation und getrennte Read-/Write-PATs unter **Plugins → Installed → Azure DevOps PR** konfigurieren. Danach unter **Automations** einen wiederkehrenden Agent-Turn für `main` anlegen; Details und ein Beispiel stehen in [`docs/bootstrap.md`](docs/bootstrap.md). Die UI-Einstellungen liegen in einer privaten, create-only Laufzeitdatei und bleiben bei späteren Applies erhalten. PATs dürfen nie mit `chezmoi add` in Git übernommen werden.
+Das lokale Plugin `azure-devops-pr` kann alle für die konfigurierte Azure-Identität sichtbaren Projekte nach zugewiesenen PRs durchsuchen und vollständige, paginierte Diffs lesend bereitstellen. Es erstellt oder veröffentlicht keine PR-Kommentare. Nach `chezmoi apply` die Organisations-URL und den Read-PAT unter **Plugins → Installed → Azure DevOps PR** konfigurieren. Danach unter **Automations** einen wiederkehrenden Agent-Turn für `main` anlegen; Details und ein Beispiel stehen in [`docs/bootstrap.md`](docs/bootstrap.md). Die UI-Einstellungen liegen in einer privaten, create-only Laufzeitdatei und bleiben bei späteren Applies erhalten. PATs dürfen nie mit `chezmoi add` in Git übernommen werden.
 
 ## OpenClaw ausprobieren
 

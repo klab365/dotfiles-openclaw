@@ -28,6 +28,11 @@ trap cleanup EXIT
   --strict-json
 "${compose[@]}" exec --no-TTY openclaw sh -c \
   'grep -Fq "https://dev.azure.com/e2e-example" /home/node/.openclaw/azure-devops.json5 && test "$(stat -c %a /home/node/.openclaw/azure-devops.json5)" = 600'
+"${compose[@]}" exec --no-TTY openclaw node dist/index.js config set \
+  agents.defaults.model.primary '"ollama-cloud/minimax-m3"' --strict-json
+"${compose[@]}" exec --no-TTY openclaw sh -c \
+  'grep -Fq "ollama-cloud/minimax-m3" /home/node/.openclaw/model.json5 && test "$(stat -c %a /home/node/.openclaw/model.json5)" = 600'
+"${compose[@]}" exec --no-TTY openclaw node dist/index.js config validate
 "${compose[@]}" exec --no-TTY openclaw node dist/index.js agents list --json \
   | "$python_bin" scripts/check_agent_roster.py
 

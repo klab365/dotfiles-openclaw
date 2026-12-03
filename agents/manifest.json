@@ -5,16 +5,16 @@
     {
       "id": "main",
       "title": "Chief of Staff",
-      "purpose": "Route verified Azure DevOps pull-request events to pr-reviewer, summarize findings, and publish only the exact comments approved through the native OpenClaw approval UI.",
-      "capabilities": ["pull_request.event.route", "agent.delegate", "result.summarize", "pull_request.comment.publish"],
-      "read_only": false,
-      "requires_approval": ["pull_request.comment.publish"]
+      "purpose": "Route Azure DevOps pull-request events to pr-reviewer and summarize complete read-only review findings in the Control UI.",
+      "capabilities": ["pull_request.event.route", "agent.delegate", "result.summarize", "pull_request.read"],
+      "read_only": true,
+      "requires_approval": []
     },
     {
       "id": "pr-reviewer",
       "title": "Pull Request Reviewer",
-      "purpose": "Review supplied GitHub or Azure DevOps pull-request diffs and prepare evidence-based comment drafts without publishing them.",
-      "capabilities": ["git.read", "pull_request.read", "pull_request.comment.draft"],
+      "purpose": "Review complete supplied Azure DevOps pull-request diffs and report evidence-based findings without comments or mutations.",
+      "capabilities": ["git.read", "pull_request.read"],
       "read_only": true,
       "requires_approval": []
     }

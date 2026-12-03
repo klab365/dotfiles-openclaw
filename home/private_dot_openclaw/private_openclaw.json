@@ -11,6 +11,7 @@
     ownership: "explicit",
     defaults: {
       workspace: "~/.openclaw/workspace/main",
+      model: { $include: "./model.json5" },
       systemAgent: { agentId: "main" },
       sessionStore: { agentId: "main" },
       subagents: {
@@ -36,8 +37,6 @@
             "sessions_history",
             "azure_devops_test_connection",
             "azure_devops_poll_assigned_prs",
-            "azure_devops_get_pr_diff",
-            "azure_devops_publish_comment",
           ],
           deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
         },
@@ -49,7 +48,7 @@
         skills: ["azure-devops-pr-review"],
         tools: {
           profile: "minimal",
-          alsoAllow: ["read"],
+          alsoAllow: ["read", "azure_devops_get_pr_diff"],
           deny: [
             "gateway",
             "exec",
@@ -60,8 +59,6 @@
             "message",
             "azure_devops_test_connection",
             "azure_devops_poll_assigned_prs",
-            "azure_devops_get_pr_diff",
-            "azure_devops_publish_comment",
           ],
         },
         subagents: { allowAgents: [] },

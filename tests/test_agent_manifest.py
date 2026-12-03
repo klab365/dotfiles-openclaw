@@ -25,15 +25,14 @@ def test_expected_chief_of_staff_roles_are_present() -> None:
     assert agent_ids == {"main", "pr-reviewer"}
 
 
-def test_reviewer_is_read_only_and_publication_is_gated() -> None:
+def test_both_agents_are_read_only_and_publication_is_not_capable() -> None:
     manifest = load_json(ROOT / "agents/manifest.json")
     agents = {agent["id"]: agent for agent in manifest["agents"]}
 
-    assert agents["main"]["read_only"] is False
-    assert "pull_request.comment.publish" in agents["main"]["capabilities"]
-    assert "pull_request.comment.publish" in agents["main"]["requires_approval"]
+    assert agents["main"]["read_only"] is True
+    assert "pull_request.read" in agents["main"]["capabilities"]
+    assert "pull_request.comment.publish" not in agents["main"]["capabilities"]
     assert agents["pr-reviewer"]["read_only"] is True
-    assert "pull_request.comment.draft" in agents["pr-reviewer"]["capabilities"]
     assert "pull_request.comment.publish" not in agents["pr-reviewer"]["capabilities"]
 
 

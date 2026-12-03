@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "azure-devops-node-api": "17.0.2"
+    "azure-devops-node-api": "17.0.2",
+    "diff": "9.0.0"
   },
   "openclaw": {
     "extensions": ["./index.js"],
