@@ -60,7 +60,8 @@ async function getAllProjects(coreApi) {
   const projects = [];
   for (let page = 0; page < MAX_PROJECT_PAGES; page += 1) {
     const result = await coreApi.getProjects("wellFormed", PAGE_SIZE, page * PAGE_SIZE);
-    const values = Array.isArray(result?.value) ? result.value : [];
+    // azure-devops-node-api models PagedList<T> as an Array<T> with paging metadata.
+    const values = Array.isArray(result) ? result : Array.isArray(result?.value) ? result.value : [];
     projects.push(...values);
     if (values.length < PAGE_SIZE) return projects;
   }

@@ -46,7 +46,7 @@ test("fingerprint ignores unrelated timestamp changes but detects material PR up
 
 test("connection test verifies identity and project access without polling PRs", async () => {
   const sdk = fakeSdk({
-    coreApi: { async getProjects() { return { value: [{ id: "one" }, { id: "two" }] }; } },
+    coreApi: { async getProjects() { return [{ id: "one" }, { id: "two" }]; } },
     locationsApi: { async getConnectionData() { return { authorizedUser: { id: "test-user" } }; } },
   });
   const { tools } = register({
@@ -82,7 +82,7 @@ test("poll emits newly assigned PRs once and stores no credential in poll state"
       _links: { web: { href: "https://dev.azure.com/example/pr/23" } },
     };
     const sdk = fakeSdk({
-      coreApi: { async getProjects() { return { value: [project] }; } },
+      coreApi: { async getProjects() { return [project]; } },
       gitApi: {
         async getPullRequestsByProject(_projectId, searchCriteria) {
           assert.equal(searchCriteria.reviewerId, "user-id");
