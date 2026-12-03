@@ -17,7 +17,7 @@ Die Rollen in [`agents/manifest.json`](../agents/manifest.json) sind der überpr
 
 Skills sind wiederverwendbare Anleitungen, keine Agenten und keine Berechtigungsgrenzen. Gemeinsame Skills dürfen deshalb nicht als Ersatz für Tool-Allowlisting verwendet werden. Drittanbieter-Skills werden einzeln ausgewählt, geprüft und versioniert; siehe [`skills/README.md`](../skills/README.md).
 
-Jeder Agent erhält in der nativen Smoke-Konfiguration eine eigene, minimale Tool-Allowlist. `main` darf nur an `pr-reviewer` delegieren; der Reviewer bleibt lesend und darf weder PR-Code ausführen noch Kommentare veröffentlichen.
+Jeder Agent erhält in der nativen Konfiguration eine eigene, minimale Tool-Allowlist. `main` darf an `pr-reviewer` delegieren und delegiert ausschließlich das konkrete Azure-DevOps-Diff-Lesetool über `subagents.delegateToolsTo`; das Tool wird dadurch nicht im Main-Agent selbst verfügbar. Der Reviewer bleibt lesend und darf weder PR-Code ausführen noch Kommentare veröffentlichen.
 
 ## PR-Automation
 

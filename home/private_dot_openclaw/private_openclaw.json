@@ -27,6 +27,7 @@
         skills: ["azure-devops-pr-monitor"],
         subagents: {
           allowAgents: ["pr-reviewer"],
+          delegateToolsTo: ["pr-reviewer"],
         },
         tools: {
           profile: "minimal",
