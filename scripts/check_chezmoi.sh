@@ -25,6 +25,8 @@ test -f "$temp_dir/home/.openclaw/workspace/main/skills/azure-devops-pr-monitor/
 test -f "$temp_dir/home/.openclaw/workspace/pr-reviewer/skills/azure-devops-pr-review/SKILL.md"
 test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/index.js"
 test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/openclaw.plugin.json"
+test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/package-lock.json"
+test ! -e "$temp_dir/home/.openclaw/extensions/azure-devops-pr/node_modules"
 if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
   echo "OpenClaw dotfiles must not define a default model." >&2
   exit 1

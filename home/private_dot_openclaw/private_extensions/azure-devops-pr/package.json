@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "dependencies": {
+    "azure-devops-node-api": "17.0.2"
+  },
   "openclaw": {
     "extensions": ["./index.js"],
     "compat": { "pluginApi": ">=2026.5.17" }

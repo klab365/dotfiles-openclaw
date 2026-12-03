@@ -1,12 +1,17 @@
+import azureDevOps from "azure-devops-node-api";
+import Git from "azure-devops-node-api/interfaces/GitInterfaces.js";
+import VSS from "azure-devops-node-api/interfaces/common/VSSInterfaces.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
 const PLUGIN_ID = "azure-devops-pr";
-const API_VERSION = "7.1";
+const MAX_PROJECT_PAGES = 100;
 const MAX_PR_PAGES = 100;
+const PAGE_SIZE = 1000;
 const MAX_DIFF_FILES = 20;
 const MAX_FILE_CHARS = 20_000;
+const MAX_DIFF_CHARS = 100_000;
 
 function pluginConfig(api) {
   return api.config?.plugins?.entries?.[PLUGIN_ID]?.config ?? {};
@@ -15,12 +20,12 @@ function pluginConfig(api) {
 function configured(api, tokenField = "readToken") {
   const config = pluginConfig(api);
   if (typeof config.organizationUrl !== "string" || !config.organizationUrl.trim()) {
-    throw new Error("Configure the Azure DevOps organization URL in Plugins → Azure DevOps PR.");
+    throw new Error("Configure the Azure DevOps organization URL in Plugins → Installed → Azure DevOps PR.");
   }
   const token = typeof config[tokenField] === "string" ? config[tokenField].trim() : "";
   if (!token) {
     const label = tokenField === "writeToken" ? "write PAT" : "read PAT";
-    throw new Error(`Configure the Azure DevOps ${label} in Plugins → Azure DevOps PR.`);
+    throw new Error(`Configure the Azure DevOps ${label} in Plugins → Installed → Azure DevOps PR.`);
   }
   let base;
   try {
@@ -31,78 +36,68 @@ function configured(api, tokenField = "readToken") {
   if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
     throw new Error("Azure DevOps organization URL must use HTTPS and must not contain credentials, query, or fragment data.");
   }
-  const apiVersion = typeof config.apiVersion === "string" && config.apiVersion.trim() ? config.apiVersion.trim() : API_VERSION;
-  if (!/^\d+\.\d+$/.test(apiVersion)) throw new Error("Azure DevOps API version must look like 7.1.");
-  return { ...config, token, apiVersion, organizationUrl: base.toString().replace(/\/+$/, "") };
+  return { ...config, token, organizationUrl: base.toString().replace(/\/+$/, "") };
 }
 
-function buildUrl(config, segments, query = {}) {
-  const base = new URL(config.organizationUrl);
-  const prefix = base.pathname.replace(/\/+$/, "");
-  const suffix = segments.map((segment) => encodeURIComponent(String(segment))).join("/");
-  base.pathname = `${prefix}/${suffix}`.replace(/\/{2,}/g, "/");
-  for (const [key, value] of Object.entries({ ...query, "api-version": config.apiVersion ?? API_VERSION })) {
-    if (value !== undefined && value !== null && value !== "") base.searchParams.set(key, String(value));
-  }
-  return base;
+function createWebApi(config, sdk) {
+  const authHandler = sdk.getPersonalAccessTokenHandler(config.token);
+  return new sdk.WebApi(config.organizationUrl, authHandler);
 }
 
-async function request(config, segments, { method = "GET", query, body, signal } = {}) {
-  const url = buildUrl(config, segments, query);
-  const headers = {
-    Accept: "application/json",
-    Authorization: `Basic ${Buffer.from(`:${config.token}`).toString("base64")}`,
-  };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    redirect: "error",
-    signal: signal ?? AbortSignal.timeout(20_000),
-  });
-  const text = await response.text();
-  if (Buffer.byteLength(text, "utf8") > 2_000_000) throw new Error("Azure DevOps response exceeded the 2 MB safety limit.");
-  if (!response.ok) {
-    throw new Error(`Azure DevOps API returned HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}.`);
+function messageForError(error, config) {
+  let message = typeof error?.message === "string" ? error.message : "Unknown Azure DevOps API error.";
+  for (const token of [config?.readToken, config?.writeToken, config?.token]) {
+    if (typeof token === "string" && token) message = message.replaceAll(token, "[redacted]");
   }
-  if (!text) return { data: {}, continuationToken: response.headers.get("x-ms-continuationtoken") };
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new Error("Azure DevOps returned an unexpected non-JSON response.");
-  }
-  return { data, continuationToken: response.headers.get("x-ms-continuationtoken") };
+  return message.replace(/[\r\n\t]+/g, " ").trim().slice(0, 400);
 }
 
-async function getPaged(config, segments, query = {}, maxPages = MAX_PR_PAGES) {
-  const values = [];
-  let continuationToken;
-  for (let page = 0; page < maxPages; page += 1) {
-    const pageQuery = { ...query, "$top": 1000 };
-    if (continuationToken) pageQuery.continuationToken = continuationToken;
-    const result = await request(config, segments, { query: pageQuery });
-    if (Array.isArray(result.data.value)) values.push(...result.data.value);
-    continuationToken = result.continuationToken;
-    if (!continuationToken) return values;
-  }
-  throw new Error("Azure DevOps pagination exceeded the configured safety limit.");
+function output(details) {
+  return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details };
 }
 
-async function authenticatedIdentity(config) {
-  const { data } = await request(config, ["_apis", "connectionData"], {
-    query: { connectOptions: "IncludeServices", lastChangeId: -1, lastChangeId64: -1 },
-  });
-  const identity = data.authorizedUser ?? data.authenticatedUser ?? data.user;
-  const id = typeof identity?.id === "string" ? identity.id.trim() : "";
-  if (!id) throw new Error("Could not determine the Azure DevOps identity. Set the assigned identity ID in plugin settings.");
+async function getAllProjects(coreApi) {
+  const projects = [];
+  for (let page = 0; page < MAX_PROJECT_PAGES; page += 1) {
+    const result = await coreApi.getProjects("wellFormed", PAGE_SIZE, page * PAGE_SIZE);
+    const values = Array.isArray(result?.value) ? result.value : [];
+    projects.push(...values);
+    if (values.length < PAGE_SIZE) return projects;
+  }
+  throw new Error("Azure DevOps project pagination exceeded the safety limit.");
+}
+
+async function getAllAssignedPullRequests(gitApi, projectId, identityId) {
+  const pullRequests = [];
+  for (let page = 0; page < MAX_PR_PAGES; page += 1) {
+    const results = await gitApi.getPullRequestsByProject(
+      projectId,
+      { status: Git.PullRequestStatus.Active, reviewerId: identityId, includeLinks: true },
+      0,
+      page * PAGE_SIZE,
+      PAGE_SIZE,
+    );
+    const values = Array.isArray(results) ? results : [];
+    pullRequests.push(...values);
+    if (values.length < PAGE_SIZE) return pullRequests;
+  }
+  throw new Error(`Azure DevOps PR pagination exceeded the safety limit for project ${projectId}.`);
+}
+
+function getAuthenticatedUserId(connectionData) {
+  const user = connectionData?.authorizedUser ?? connectionData?.authenticatedUser ?? connectionData?.user;
+  const id = typeof user?.id === "string" ? user.id.trim() : "";
   return id.toLowerCase();
 }
 
-async function getIdentityId(config) {
+async function resolveIdentityId(config, webApi, sdk) {
   const explicit = typeof config.assignedIdentityId === "string" ? config.assignedIdentityId.trim() : "";
-  return explicit ? explicit.toLowerCase() : authenticatedIdentity(config);
+  if (explicit) return explicit.toLowerCase();
+  const locationsApi = await webApi.getLocationsApi();
+  const connectionData = await locationsApi.getConnectionData(VSS.ConnectOptions.IncludeServices, -1, -1);
+  const identityId = getAuthenticatedUserId(connectionData);
+  if (!identityId) throw new Error("Azure DevOps returned no authenticated identity. Enter Reviewer identity ID in plugin settings.");
+  return identityId;
 }
 
 function fingerprint(pr) {
@@ -114,12 +109,8 @@ function fingerprint(pr) {
     sourceCommit: pr.lastMergeSourceCommit?.commitId ?? "",
     targetCommit: pr.lastMergeTargetCommit?.commitId ?? "",
     isDraft: Boolean(pr.isDraft),
-    reviewers: (pr.reviewers ?? []).map((r) => String(r.id ?? "").toLowerCase()).sort(),
+    reviewers: (pr.reviewers ?? []).map((reviewer) => String(reviewer.id ?? "").toLowerCase()).sort(),
   });
-}
-
-function output(content, details = {}) {
-  return { content: [{ type: "text", text: content }], details };
 }
 
 async function stateFile() {
@@ -147,66 +138,82 @@ async function writePollState(file, state) {
   await fs.rename(temp, file);
 }
 
-async function pollAssignedPrs(api) {
+async function testConnection(api, sdk) {
   const config = configured(api);
-  const identityId = await getIdentityId(config);
-  const projects = await getPaged(config, ["_apis", "projects"], { stateFilter: "wellFormed" }, 100);
-
-  const found = [];
-  for (const project of projects) {
-    if (!project?.id) continue;
-    const prs = await getPaged(config, [project.id, "_apis", "git", "pullrequests"], {
-      "searchCriteria.status": "active",
-      "searchCriteria.reviewerId": identityId,
+  try {
+    const webApi = createWebApi(config, sdk);
+    const identityId = await resolveIdentityId(config, webApi, sdk);
+    const coreApi = await webApi.getCoreApi();
+    const projects = await getAllProjects(coreApi);
+    return output({
+      connected: true,
+      organizationHost: new URL(config.organizationUrl).host,
+      identityId,
+      visibleProjectCount: projects.length,
     });
-    for (const pr of prs) {
-      const assigned = (pr.reviewers ?? []).some((reviewer) => String(reviewer.id ?? "").toLowerCase() === identityId);
-      if (!assigned) continue;
-      found.push({
-        projectId: project.id,
-        projectName: project.name ?? "",
-        repositoryId: pr.repository?.id ?? "",
-        repositoryName: pr.repository?.name ?? "",
-        pullRequestId: pr.pullRequestId,
-        title: pr.title ?? "",
-        description: pr.description ?? "",
-        url: pr.url ?? "",
-        webUrl: pr._links?.web?.href ?? "",
-        status: pr.status ?? "active",
-        isDraft: Boolean(pr.isDraft),
-        sourceRefName: pr.sourceRefName ?? "",
-        targetRefName: pr.targetRefName ?? "",
-        sourceCommit: pr.lastMergeSourceCommit?.commitId ?? "",
-        updatedAt: pr.lastUpdatedDate ?? "",
-        fingerprint: fingerprint(pr),
-      });
-    }
+  } catch (error) {
+    throw new Error(`Azure DevOps connection test failed: ${messageForError(error, config)}`);
   }
-
-  const file = await stateFile();
-  const prior = await readPollState(file);
-  const firstRun = prior._meta?.initialized !== true;
-  const next = { _meta: { initialized: true } };
-  const changes = [];
-  for (const pr of found) {
-    const key = `${pr.projectId}/${pr.repositoryId}/${pr.pullRequestId}`;
-    const oldFingerprint = prior[key]?.fingerprint;
-    next[key] = { fingerprint: pr.fingerprint, title: pr.title, updatedAt: pr.updatedAt };
-    if (!oldFingerprint && (!firstRun || config.notifyExistingOnFirstRun === true)) {
-      changes.push({ ...pr, event: "new_or_newly_assigned" });
-    } else if (oldFingerprint && oldFingerprint !== pr.fingerprint) {
-      changes.push({ ...pr, event: "updated" });
-    }
-  }
-  await writePollState(file, next);
-  return output(JSON.stringify({ identityId, projectsScanned: projects.length, changedPullRequests: changes }, null, 2), {
-    identityId,
-    projectsScanned: projects.length,
-    changedPullRequests: changes,
-  });
 }
 
-async function getPullRequestDiff(api, params) {
+async function pollAssignedPrs(api, sdk) {
+  const config = configured(api);
+  try {
+    const webApi = createWebApi(config, sdk);
+    const identityId = await resolveIdentityId(config, webApi, sdk);
+    const [coreApi, gitApi] = await Promise.all([webApi.getCoreApi(), webApi.getGitApi()]);
+    const projects = await getAllProjects(coreApi);
+    const found = [];
+    for (const project of projects) {
+      if (!project?.id) continue;
+      const prs = await getAllAssignedPullRequests(gitApi, project.id, identityId);
+      for (const pr of prs) {
+        const assigned = (pr.reviewers ?? []).some((reviewer) => String(reviewer.id ?? "").toLowerCase() === identityId);
+        if (!assigned) continue;
+        found.push({
+          projectId: project.id,
+          projectName: project.name ?? "",
+          repositoryId: pr.repository?.id ?? "",
+          repositoryName: pr.repository?.name ?? "",
+          pullRequestId: pr.pullRequestId,
+          title: pr.title ?? "",
+          description: pr.description ?? "",
+          url: pr.url ?? "",
+          webUrl: pr._links?.web?.href ?? "",
+          status: pr.status ?? Git.PullRequestStatus.Active,
+          isDraft: Boolean(pr.isDraft),
+          sourceRefName: pr.sourceRefName ?? "",
+          targetRefName: pr.targetRefName ?? "",
+          sourceCommit: pr.lastMergeSourceCommit?.commitId ?? "",
+          updatedAt: pr.lastUpdatedDate ?? "",
+          fingerprint: fingerprint(pr),
+        });
+      }
+    }
+
+    const file = await stateFile();
+    const prior = await readPollState(file);
+    const firstRun = prior._meta?.initialized !== true;
+    const next = { _meta: { initialized: true } };
+    const changedPullRequests = [];
+    for (const pr of found) {
+      const key = `${pr.projectId}/${pr.repositoryId}/${pr.pullRequestId}`;
+      const oldFingerprint = prior[key]?.fingerprint;
+      next[key] = { fingerprint: pr.fingerprint, title: pr.title, updatedAt: pr.updatedAt };
+      if (!oldFingerprint && (!firstRun || config.notifyExistingOnFirstRun === true)) {
+        changedPullRequests.push({ ...pr, event: "new_or_newly_assigned" });
+      } else if (oldFingerprint && oldFingerprint !== pr.fingerprint) {
+        changedPullRequests.push({ ...pr, event: "updated" });
+      }
+    }
+    await writePollState(file, next);
+    return output({ identityId, projectsScanned: projects.length, changedPullRequests });
+  } catch (error) {
+    throw new Error(`Azure DevOps PR polling failed: ${messageForError(error, config)}`);
+  }
+}
+
+async function getPullRequestDiff(api, params, sdk) {
   const config = configured(api);
   const projectId = String(params.projectId ?? "").trim();
   const repositoryId = String(params.repositoryId ?? "").trim();
@@ -214,77 +221,75 @@ async function getPullRequestDiff(api, params) {
   if (!projectId || !repositoryId || !Number.isSafeInteger(pullRequestId) || pullRequestId < 1) {
     throw new Error("projectId, repositoryId, and a positive pullRequestId are required.");
   }
-  const base = [projectId, "_apis", "git", "repositories", repositoryId, "pullRequests", pullRequestId];
-  const { data: pr } = await request(config, base);
-  const targetCommit = pr.lastMergeTargetCommit?.commitId;
-  const sourceCommit = pr.lastMergeSourceCommit?.commitId;
-  if (!targetCommit || !sourceCommit) throw new Error("Azure DevOps did not return both source and target commits for this PR.");
-  const { data: iterations } = await request(config, [...base, "iterations"]);
-  const iterationId = Math.max(0, ...(iterations.value ?? []).map((it) => Number(it.id) || 0));
-  if (!iterationId) throw new Error("Azure DevOps did not return a PR iteration.");
-  const { data: changeData } = await request(config, [...base, "iterations", iterationId, "changes"], { query: { "$top": MAX_DIFF_FILES } });
-  const changes = changeData.changeEntries ?? changeData.changes ?? [];
-  const files = [];
-  let totalChars = 0;
-  for (const change of changes.slice(0, MAX_DIFF_FILES)) {
-    const item = change.item;
-    const filePath = typeof item?.path === "string" ? item.path : "";
-    if (!filePath || item.isFolder) continue;
-    const changeType = String(change.changeType ?? "").toLowerCase();
-    if (item.contentMetadata?.isBinary) {
-      files.push({ path: filePath, changeType: change.changeType ?? "edit", omittedReason: "binary file" });
-      continue;
+  try {
+    const webApi = createWebApi(config, sdk);
+    const gitApi = await webApi.getGitApi();
+    const pr = await gitApi.getPullRequest(repositoryId, pullRequestId, projectId, 0, 0, 1, true);
+    const targetCommit = pr.lastMergeTargetCommit?.commitId;
+    const sourceCommit = pr.lastMergeSourceCommit?.commitId;
+    if (!targetCommit || !sourceCommit) throw new Error("Azure DevOps did not return both source and target commits for this PR.");
+    const iterations = await gitApi.getPullRequestIterations(repositoryId, pullRequestId, projectId, false);
+    const iterationId = Math.max(0, ...(iterations ?? []).map((iteration) => Number(iteration.id) || 0));
+    if (!iterationId) throw new Error("Azure DevOps did not return a PR iteration.");
+    const changeData = await gitApi.getPullRequestIterationChanges(repositoryId, pullRequestId, iterationId, projectId, MAX_DIFF_FILES, 0);
+    const changes = changeData.changeEntries ?? [];
+    const files = [];
+    let totalChars = 0;
+    for (const change of changes.slice(0, MAX_DIFF_FILES)) {
+      const item = change.item;
+      const filePath = typeof item?.path === "string" ? item.path : "";
+      if (!filePath || item.isFolder) continue;
+      const changeType = String(change.changeType ?? "").toLowerCase();
+      if (item.contentMetadata?.isBinary) {
+        files.push({ path: filePath, changeType: change.changeType ?? "edit", omittedReason: "binary file" });
+        continue;
+      }
+      const versionDescriptor = { version: targetCommit, versionType: Git.GitVersionType.Commit };
+      const oldItem = changeType.includes("add") ? undefined : await gitApi.getItem(repositoryId, filePath, projectId, undefined, undefined, true, undefined, false, versionDescriptor, true);
+      const newVersionDescriptor = { version: sourceCommit, versionType: Git.GitVersionType.Commit };
+      const newItem = changeType.includes("delete") ? undefined : await gitApi.getItem(repositoryId, filePath, projectId, undefined, undefined, true, undefined, false, newVersionDescriptor, true);
+      const oldText = typeof oldItem?.content === "string" ? oldItem.content : "";
+      const newText = typeof newItem?.content === "string" ? newItem.content : "";
+      const room = Math.max(0, MAX_DIFF_CHARS - totalChars);
+      const oldClipped = oldText.slice(0, Math.min(MAX_FILE_CHARS, room));
+      const newClipped = newText.slice(0, Math.min(MAX_FILE_CHARS, Math.max(0, room - oldClipped.length)));
+      totalChars += oldClipped.length + newClipped.length;
+      files.push({ path: filePath, changeType: change.changeType ?? "edit", changeTrackingId: change.changeTrackingId, oldText: oldClipped, newText: newClipped, truncated: oldClipped.length < oldText.length || newClipped.length < newText.length });
+      if (totalChars >= MAX_DIFF_CHARS) break;
     }
-    const oldText = changeType.includes("add") ? "" : await fetchItemText(config, projectId, repositoryId, filePath, targetCommit);
-    const newText = changeType.includes("delete") ? "" : await fetchItemText(config, projectId, repositoryId, filePath, sourceCommit);
-    const room = Math.max(0, 100_000 - totalChars);
-    const oldClipped = oldText.slice(0, Math.min(MAX_FILE_CHARS, room));
-    const newClipped = newText.slice(0, Math.min(MAX_FILE_CHARS, Math.max(0, room - oldClipped.length)));
-    totalChars += oldClipped.length + newClipped.length;
-    files.push({ path: filePath, changeType: change.changeType ?? "edit", oldText: oldClipped, newText: newClipped, truncated: oldClipped.length < oldText.length || newClipped.length < newText.length });
-    if (totalChars >= 100_000) break;
+    return output({
+      projectId,
+      repositoryId,
+      pullRequestId,
+      title: pr.title ?? "",
+      description: pr.description ?? "",
+      sourceRefName: pr.sourceRefName ?? "",
+      targetRefName: pr.targetRefName ?? "",
+      sourceCommit,
+      targetCommit,
+      iterationId,
+      files,
+      omittedFileCount: Math.max(0, changes.length - files.length),
+    });
+  } catch (error) {
+    throw new Error(`Azure DevOps PR diff fetch failed: ${messageForError(error, config)}`);
   }
-  return output(JSON.stringify({
-    projectId,
-    repositoryId,
-    pullRequestId,
-    title: pr.title ?? "",
-    description: pr.description ?? "",
-    sourceRefName: pr.sourceRefName ?? "",
-    targetRefName: pr.targetRefName ?? "",
-    sourceCommit,
-    targetCommit,
-    iterationId,
-    files,
-    omittedFileCount: Math.max(0, changes.length - files.length),
-  }, null, 2), { projectId, repositoryId, pullRequestId, iterationId, files });
 }
 
-async function fetchItemText(config, projectId, repositoryId, filePath, commitId) {
-  const { data } = await request(config, [projectId, "_apis", "git", "repositories", repositoryId, "items"], {
-    query: {
-      path: filePath,
-      includeContent: true,
-      "versionDescriptor.version": commitId,
-      "versionDescriptor.versionType": "commit",
-    },
-  });
-  return typeof data.content === "string" ? data.content : "";
-}
-
-async function publishComment(api, params) {
+async function publishComment(api, params, sdk) {
   const config = configured(api, "writeToken");
   if (typeof config.readToken !== "string" || !config.readToken.trim()) {
     throw new Error("Configure the separate Azure DevOps read PAT before publishing comments.");
   }
   const explicitIdentity = typeof config.assignedIdentityId === "string" ? config.assignedIdentityId.trim().toLowerCase() : "";
   if (!explicitIdentity) {
-    const [readIdentity, writeIdentity] = await Promise.all([
-      authenticatedIdentity({ ...config, token: config.readToken }),
-      authenticatedIdentity(config),
-    ]);
-    if (readIdentity !== writeIdentity) {
-      throw new Error("The read PAT and write PAT must belong to the same Azure DevOps user.");
+    try {
+      const readWebApi = createWebApi({ ...config, token: config.readToken }, sdk);
+      const readIdentity = await resolveIdentityId({ ...config, assignedIdentityId: "" }, readWebApi, sdk);
+      const writeIdentity = await resolveIdentityId({ ...config, assignedIdentityId: "" }, createWebApi(config, sdk), sdk);
+      if (readIdentity !== writeIdentity) throw new Error("The read PAT and write PAT must belong to the same Azure DevOps user.");
+    } catch (error) {
+      throw new Error(`Azure DevOps comment identity check failed: ${messageForError(error, config)}`);
     }
   }
   const projectId = String(params.projectId ?? "").trim();
@@ -295,8 +300,8 @@ async function publishComment(api, params) {
     throw new Error("A valid project, repository, PR ID, and concise comment body (1–250 chars) are required.");
   }
   const thread = {
-    comments: [{ parentCommentId: 0, content: body, commentType: 1 }],
-    status: 1,
+    comments: [{ parentCommentId: 0, content: body, commentType: Git.CommentType.Text }],
+    status: Git.CommentThreadStatus.Active,
   };
   const filePath = typeof params.filePath === "string" ? params.filePath.trim() : "";
   if (filePath) {
@@ -313,16 +318,13 @@ async function publishComment(api, params) {
   } else if (params.lineStart !== undefined || params.lineEnd !== undefined) {
     throw new Error("filePath is required when line numbers are supplied.");
   }
-  const { data } = await request(config, [projectId, "_apis", "git", "repositories", repositoryId, "pullRequests", pullRequestId, "threads"], {
-    method: "POST",
-    body: thread,
-  });
-  return output(JSON.stringify({ published: true, threadId: data.id, pullRequestId, filePath: filePath || undefined }, null, 2), {
-    published: true,
-    threadId: data.id,
-    pullRequestId,
-    filePath: filePath || undefined,
-  });
+  try {
+    const gitApi = await createWebApi(config, sdk).getGitApi();
+    const data = await gitApi.createThread(thread, repositoryId, pullRequestId, projectId);
+    return output({ published: true, threadId: data.id, pullRequestId, filePath: filePath || undefined });
+  } catch (error) {
+    throw new Error(`Azure DevOps comment publishing failed: ${messageForError(error, config)}`);
+  }
 }
 
 const emptySchema = { type: "object", properties: {}, additionalProperties: false };
@@ -341,19 +343,28 @@ const publishSchema = {
   },
 };
 
-export const helpers = { buildUrl, fingerprint };
+export const helpers = { fingerprint };
 
-export default {
+export function createPlugin(sdk = azureDevOps) {
+  return {
   id: PLUGIN_ID,
   name: "Azure DevOps PR",
   description: "Read assigned Azure DevOps pull requests and publish comments only after explicit UI approval.",
   register(api) {
     api.registerTool({
+      name: "azure_devops_test_connection",
+      description: "Test the configured Azure DevOps connection by resolving the account and listing visible projects. Does not poll PRs or change state.",
+      parameters: emptySchema,
+      async execute(_id, _params) {
+        return await testConnection(api, sdk);
+      },
+    });
+    api.registerTool({
       name: "azure_devops_poll_assigned_prs",
       description: "Poll all Azure DevOps projects visible to the configured account and return newly assigned or materially updated active PRs. Uses only the configured identity and read API.",
       parameters: emptySchema,
       async execute(_id, _params) {
-        return await pollAssignedPrs(api);
+        return await pollAssignedPrs(api, sdk);
       },
     });
     api.registerTool({
@@ -370,7 +381,7 @@ export default {
         },
       },
       async execute(_id, params) {
-        return await getPullRequestDiff(api, params);
+        return await getPullRequestDiff(api, params, sdk);
       },
     });
     api.registerTool({
@@ -378,7 +389,7 @@ export default {
       description: "Publish one exact Azure DevOps PR comment. OpenClaw will require a one-time human approval before this action runs.",
       parameters: publishSchema,
       async execute(_id, params) {
-        return await publishComment(api, params);
+        return await publishComment(api, params, sdk);
       },
     });
     api.on("before_tool_call", async (event) => {
@@ -401,5 +412,8 @@ export default {
         },
       };
     });
-  },
-};
+    },
+  };
+}
+
+export default createPlugin();

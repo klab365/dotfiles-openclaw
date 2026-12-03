@@ -7,6 +7,7 @@ set -euo pipefail
 # Azure DevOps plugin: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/index.js" | sha256sum }}
 # Azure DevOps plugin manifest: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/openclaw.plugin.json" | sha256sum }}
 # Azure DevOps plugin package: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/package.json" | sha256sum }}
+# Azure DevOps plugin lock: {{ include "private_dot_openclaw/private_extensions/azure-devops-pr/package-lock.json" | sha256sum }}
 
 if [[ "${DOTFILES_SKIP_OPENCLAW_SERVICE:-0}" == "1" ]]; then
   echo "Skipping OpenClaw systemd setup (DOTFILES_SKIP_OPENCLAW_SERVICE=1)."
@@ -36,6 +37,11 @@ fi
 
 mise -y trust "$repo_root/mise.toml"
 mise install
+
+plugin_dir="$HOME/.openclaw/extensions/azure-devops-pr"
+if [[ -f "$plugin_dir/package-lock.json" ]]; then
+  mise exec -- npm --prefix "$plugin_dir" ci --omit=dev --ignore-scripts --no-audit --no-fund
+fi
 
 if ! command -v tailscale >/dev/null 2>&1; then
   echo "Tailscale is a prerequisite; install and log it in before applying these dotfiles." >&2

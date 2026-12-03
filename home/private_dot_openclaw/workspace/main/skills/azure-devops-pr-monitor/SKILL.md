@@ -5,6 +5,8 @@ description: Process verified Azure DevOps pull-request events, delegate reviews
 
 # Azure DevOps PR monitor
 
+When the user asks to test the Azure DevOps connection, call only `azure_devops_test_connection` and report the connected organization, identity, and visible project count. Do not poll, review, or publish during this diagnostic.
+
 When an Azure DevOps polling automation invokes this skill, call `azure_devops_poll_assigned_prs` once. The tool discovers active PRs in projects visible to its configured account and returns only new assignments or material changes since its previous run. Do not invent events or claim a poll succeeded if the tool returns an error.
 
 For each returned PR:

@@ -6,6 +6,7 @@ import sys
 
 
 expected_tools = {
+    "azure_devops_test_connection",
     "azure_devops_poll_assigned_prs",
     "azure_devops_get_pr_diff",
     "azure_devops_publish_comment",

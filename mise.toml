@@ -16,6 +16,10 @@ run = 'chezmoi --source "$PWD" apply'
 description = "Install optional dependencies for the Vercel Skills CLI"
 run = "npm ci"
 
+[tasks.azure-devops-plugin-install]
+description = "Install the pinned Azure DevOps SDK for local plugin tests"
+run = 'npm --prefix home/private_dot_openclaw/private_extensions/azure-devops-pr ci --ignore-scripts --no-audit --no-fund'
+
 [tasks.validate]
 description = "Check chezmoi targets and task definitions"
 run = "bash scripts/check_chezmoi.sh && mise tasks validate"
@@ -26,7 +30,7 @@ run = "test -x .venv/bin/python || python -m venv .venv; .venv/bin/python -m pip
 
 [tasks.test]
 description = "Run agent-manifest contract tests locally"
-depends = ["test-install"]
+depends = ["test-install", "azure-devops-plugin-install"]
 run = ".venv/bin/python -m pytest -q tests/test_agent_manifest.py && node --test tests/test_azure_devops_plugin.mjs"
 
 [tasks.smoke-test]
