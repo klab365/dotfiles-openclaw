@@ -38,8 +38,9 @@
             "sessions_history",
             "azure_devops_test_connection",
             "azure_devops_poll_assigned_prs",
+            "azure_devops_get_pr_diff",
           ],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
+          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message", "azure_devops_get_pr_diff"],
         },
       },
       "pr-reviewer": {
