@@ -7,6 +7,10 @@
     tailscale: { mode: "serve" },
   },
   plugins: { $include: "./azure-devops.json5" },
+  tools: {
+    agentToAgent: { enabled: true, allow: ["main", "pr-reviewer"] },
+    sessions: { visibility: "agent" },
+  },
   agents: {
     ownership: "explicit",
     defaults: {
@@ -25,22 +29,16 @@
         identity: { name: "Chief of Staff", theme: "reliable chief of staff", emoji: "🧭" },
         workspace: "~/.openclaw/workspace/main",
         skills: ["azure-devops-pr-monitor"],
-        subagents: {
-          allowAgents: ["pr-reviewer"],
-          delegateToolsTo: ["pr-reviewer"],
-        },
+        subagents: { allowAgents: [] },
         tools: {
           profile: "minimal",
+          agentToAgent: { send: ["pr-reviewer"] },
           alsoAllow: [
-            "sessions_spawn",
-            "agents_list",
-            "sessions_list",
-            "sessions_history",
+            "sessions_send",
             "azure_devops_test_connection",
             "azure_devops_poll_assigned_prs",
-            "azure_devops_get_pr_diff",
           ],
-          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message", "azure_devops_get_pr_diff"],
+          deny: ["gateway", "exec", "process", "write", "edit", "apply_patch", "message"],
         },
       },
       "pr-reviewer": {
@@ -50,6 +48,7 @@
         skills: ["azure-devops-pr-review"],
         tools: {
           profile: "minimal",
+          agentToAgent: { send: [] },
           alsoAllow: ["read", "azure_devops_get_pr_diff"],
           deny: [
             "gateway",

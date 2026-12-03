@@ -28,9 +28,11 @@ test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/index.js"
 test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/openclaw.plugin.json"
 test -f "$temp_dir/home/.openclaw/extensions/azure-devops-pr/package-lock.json"
 test ! -e "$temp_dir/home/.openclaw/extensions/azure-devops-pr/node_modules"
-grep -Fq 'delegateToolsTo: ["pr-reviewer"]' "$repo_root/home/private_dot_openclaw/private_openclaw.json"
-grep -Fq '"azure_devops_get_pr_diff"' "$repo_root/home/private_dot_openclaw/private_openclaw.json"
-grep -Fq 'alsoAllow: ["read", "azure_devops_get_pr_diff"]' "$repo_root/home/private_dot_openclaw/private_openclaw.json"
+test "$(grep -Fc '"azure_devops_get_pr_diff"' "$temp_dir/home/.openclaw/openclaw.json")" -eq 1
+! grep -Fq 'delegateToolsTo:' "$temp_dir/home/.openclaw/openclaw.json"
+grep -Fq 'agentToAgent: { send: ["pr-reviewer"] }' "$temp_dir/home/.openclaw/openclaw.json"
+grep -Fq '"sessions_send"' "$temp_dir/home/.openclaw/openclaw.json"
+grep -Fq 'alsoAllow: ["read", "azure_devops_get_pr_diff"]' "$temp_dir/home/.openclaw/openclaw.json"
 if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
   echo "OpenClaw dotfiles must not define a default model." >&2
   exit 1
