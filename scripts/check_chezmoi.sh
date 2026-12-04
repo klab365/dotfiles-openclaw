@@ -33,6 +33,8 @@ test "$(grep -Fc '"azure_devops_get_pr_diff"' "$temp_dir/home/.openclaw/openclaw
 grep -Fq 'agentToAgent: { send: ["pr-reviewer"] }' "$temp_dir/home/.openclaw/openclaw.json"
 grep -Fq '"sessions_send"' "$temp_dir/home/.openclaw/openclaw.json"
 grep -Fq 'alsoAllow: ["read", "azure_devops_get_pr_diff"]' "$temp_dir/home/.openclaw/openclaw.json"
+grep -Fq 'timeoutSeconds: 1800' "$temp_dir/home/.openclaw/workspace/main/AGENTS.md"
+grep -Fq 'timeoutSeconds: 1800' "$temp_dir/home/.openclaw/workspace/main/skills/azure-devops-pr-monitor/SKILL.md"
 if grep -Fq 'model: { primary:' "$temp_dir/home/.openclaw/openclaw.json"; then
   echo "OpenClaw dotfiles must not define a default model." >&2
   exit 1

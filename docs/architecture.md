@@ -17,7 +17,7 @@ Die Rollen in [`agents/manifest.json`](../agents/manifest.json) sind der überpr
 
 Skills sind wiederverwendbare Anleitungen, keine Agenten und keine Berechtigungsgrenzen. Gemeinsame Skills dürfen deshalb nicht als Ersatz für Tool-Allowlisting verwendet werden. Drittanbieter-Skills werden einzeln ausgewählt, geprüft und versioniert; siehe [`skills/README.md`](../skills/README.md).
 
-Jeder Agent erhält eine eigene, minimale Tool-Allowlist. `main` beauftragt `pr-reviewer` über `sessions_send`, nicht als Subagent. Nur der Reviewer erhält das read-only Azure-Diff-Tool; `main` darf gezielt an den Reviewer senden, aber nicht dessen Sitzungsverlauf lesen. Die Antwort auf den Auftrag wird an `main` zurückgegeben. Der Reviewer darf weder PR-Code ausführen noch Kommentare veröffentlichen. Wiederverwendete Reviewer-Sitzungen können Kontext früherer Aufträge enthalten; Ergebnisse müssen dem jeweiligen PR zugeordnet werden.
+Jeder Agent erhält eine eigene, minimale Tool-Allowlist. `main` beauftragt `pr-reviewer` über `sessions_send`, nicht als Subagent. Nur der Reviewer erhält das read-only Azure-Diff-Tool; `main` darf gezielt an den Reviewer senden, aber nicht dessen Sitzungsverlauf lesen. Für Reviews soll `main` mit `timeoutSeconds: 1800` auf eine Inline-Antwort im ursprünglichen UI-Turn warten. Läuft ein Review länger, ist die verlässliche sichtbare Zustellung der verspäteten Antwort nicht verifiziert; `accepted` ist kein Review-Ergebnis und darf nicht zu doppelten Aufträgen führen. Der Reviewer darf weder PR-Code ausführen noch Kommentare veröffentlichen. Wiederverwendete Reviewer-Sitzungen können Kontext früherer Aufträge enthalten; Ergebnisse müssen dem jeweiligen PR zugeordnet werden.
 
 ## PR-Automation
 
